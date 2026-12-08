@@ -1,0 +1,28 @@
+import { BriefcaseBusiness, ChevronRight, ShoppingBag } from 'lucide-react'
+import { Link } from 'react-router'
+
+const roles = [
+  { title: 'Buyer', label: '購餐者', to: '/buyer', icon: ShoppingBag, detail: '加入代買團，請同學幫你買午餐，省下親自排隊的時間。' },
+  { title: 'Helper', label: '代買者', to: '/helper', icon: BriefcaseBusiness, detail: '發起代買團，買自己的午餐時順道幫同學代買，未來可獲得代買報酬。' },
+]
+
+export function RoleSelectionPage() {
+  return (
+    <>
+      <h1>今天想使用哪一種身分？</h1>
+      <p className="page-lead">進入首頁後，可在底部導覽列隨時切換身分。</p>
+      <div className="role-list">
+        {roles.map(({ title, label, to, icon: Icon, detail }) => (
+          <Link to={to} key={to} className="role-card">
+            <span className="tile-icon"><Icon size={25} aria-hidden="true" /></span>
+            <span className="role-card-text">
+              <strong>{title} <span>{label}</span></strong>
+              <span className="muted">{detail}</span>
+            </span>
+            <ChevronRight className="chevron" size={20} aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+    </>
+  )
+}
