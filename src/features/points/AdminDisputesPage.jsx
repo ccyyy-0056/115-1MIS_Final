@@ -1,0 +1,46 @@
+import { ArrowLeft, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router'
+import { Feedback, Loading } from '../../components/Feedback'
+import { useAction, useLiveQuery } from '../../components/useAsync'
+import { formatDateTime, itemsSummary } from '../../lib/format'
+import { api, isDemoMode } from '../../services/api'
+
+function DisputeCard({ dispute }) {
+  const { pending, error, run } = useAction()
+  function resolve(resolution) {
+    const note = window.prompt('處理原因（會記錄在點數紀錄中）', resolution === 'REFUND_BUYER' ? '雙方同意退點' : '已確認完成交貨') ?? null
+    if (note === null) return
+    run(() => api.resolveDispute(dispute.id, resolution, note))
+  }
+  return (
+    <article className="panel stack">
+      <div className="run-card-head">
+        <h3>{dispute.run.restaurant.name}</h3>
+        <span className="muted small">{formatDateTime(dispute.created_at)}</span>
+      </div>
+      <p><strong>回報者：</strong>{dispute.reporter_name}　<strong>原因：</strong>{dispute.reason}</p>
+      <p className="muted small">Buyer {dispute.order.buyer.name}・Helper {dispute.run.helper.name}・{itemsSummary(dispute.order.items)}</p>
+      <Feedback>{error}</Feedback>
+      <div className="button-row button-row--start">
+        <button className="button button--secondary" disabled={pending} onClick={() => resolve('REFUND_BUYER')}>點數退回 Buyer</button>
+        <button className="button button--primary" disabled={pending} onClick={() => resolve('PAY_HELPER')}>點數發放給 Helper</button>
+      </div>
+    </article>
+  )
+}
+
+// 組員 F：管理者結案。正式環境由指定管理者透過 resolve_dispute 函式處理（app_admins 名單控管）。
+export function AdminDisputesPage() {
+  const { data, error, loading } = useLiveQuery(() => api.listOpenDisputes())
+  return (
+    <>
+      <Link to="/account" className="back-link"><ArrowLeft size={18} aria-hidden="true" />返回帳號</Link>
+      <h1 className="page-title"><ShieldCheck size={26} aria-hidden="true" /> 異常訂單處理</h1>
+      {isDemoMode && <p className="muted small">Demo 中以「系統管理者」帳號操作；正式版由管理者在 Supabase 以 resolve_dispute 函式結案。</p>}
+      {loading && <Loading>讀取中…</Loading>}
+      <Feedback>{error}</Feedback>
+      {data?.length === 0 && <p className="panel muted">目前沒有待處理的異常訂單。</p>}
+      <div className="stack workspace-section">{data?.map((d) => <DisputeCard key={d.id} dispute={d} />)}</div>
+    </>
+  )
+}

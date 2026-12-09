@@ -1,0 +1,71 @@
+import 'leaflet/dist/leaflet.css'
+import { Search } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { NCCU_CENTER } from '../../services/api/seedData'
+
+// 組員 B：政大周邊餐廳地圖。橘色圓點＝可選餐廳；深色小點＝校內取餐地點。
+// OpenStreetMap 標準圖磚，以 CSS 濾鏡（.map-tiles）降低彩度。正式上線若流量大，請改用有 API Key 的圖磚服務。
+const tiles = {
+  url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者',
+}
+
+function FlyTo({ target }) {
+  const map = useMap()
+  useEffect(() => {
+    if (target) map.flyTo([target.lat, target.lng], Math.max(map.getZoom(), 17), { duration: 0.6 })
+  }, [map, target])
+  return null
+}
+
+export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, onSelect }) {
+  const [query, setQuery] = useState('')
+  const selected = restaurants.find((r) => r.id === selectedId)
+  const matches = useMemo(() => {
+    const q = query.trim()
+    if (!q) return []
+    return restaurants.filter((r) => `${r.name}${r.category}${r.description}`.includes(q)).slice(0, 5)
+  }, [query, restaurants])
+
+  return (
+    <div className="map-shell">
+      <div className="map-search">
+        <Search size={18} aria-hidden="true" />
+        <input type="search" placeholder="搜尋餐廳或類別，例如：麵、咖哩" value={query}
+          onChange={(e) => setQuery(e.target.value)} aria-label="搜尋餐廳" />
+        {matches.length > 0 && (
+          <ul className="map-search-results">
+            {matches.map((r) => (
+              <li key={r.id}>
+                <button type="button" onClick={() => { onSelect(r); setQuery('') }}>
+                  <strong>{r.name}</strong><span className="muted">{r.category}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <MapContainer center={NCCU_CENTER} zoom={16} minZoom={14} maxZoom={19} className="map" zoomControl={false} attributionControl>
+        <TileLayer url={tiles.url} attribution={tiles.attribution} maxZoom={19} className="map-tiles" />
+        {pickupLocations.map((l) => (
+          <CircleMarker key={l.id} center={[l.lat, l.lng]} radius={5}
+            pathOptions={{ color: '#fff', weight: 2, fillColor: '#5b4a3e', fillOpacity: 1 }}>
+            <Tooltip direction="top" offset={[0, -4]}>取餐點：{l.name}</Tooltip>
+          </CircleMarker>
+        ))}
+        {restaurants.map((r) => {
+          const active = r.id === selectedId
+          return (
+            <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={active ? 13 : 10}
+              pathOptions={{ color: '#fff', weight: 3, fillColor: active ? '#9b2b08' : '#e8692c', fillOpacity: 1 }}
+              eventHandlers={{ click: () => onSelect(r) }}>
+              <Tooltip direction="top" offset={[0, -8]} permanent={active}>{r.name}</Tooltip>
+            </CircleMarker>
+          )
+        })}
+        <FlyTo target={selected} />
+      </MapContainer>
+    </div>
+  )
+}

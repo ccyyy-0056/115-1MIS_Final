@@ -1,0 +1,114 @@
+import { ArrowLeft, Coins, Store, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Feedback, Loading } from '../../components/Feedback'
+import { useAction } from '../../components/useAsync'
+import { toLocalInput } from '../../lib/format'
+import { api } from '../../services/api'
+import { RestaurantMap } from '../map/RestaurantMap'
+import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
+
+// 組員 C：從地圖選餐廳 → Bottom Sheet 設定開團條件 → 發布
+export function CreateRunPage() {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const editId = params.get('edit')
+  const { status } = useMyStatus()
+  const [restaurants, setRestaurants] = useState()
+  const [locations, setLocations] = useState([])
+  const [selected, setSelected] = useState(null)
+  const [editing, setEditing] = useState(null)
+  const { pending, error, run } = useAction()
+
+  useEffect(() => {
+    Promise.all([api.listRestaurants(), api.listPickupLocations()]).then(([r, l]) => { setRestaurants(r); setLocations(l) })
+  }, [])
+
+  useEffect(() => {
+    if (!editId || !restaurants) return
+    api.getRunDetail(editId).then((d) => {
+      setEditing(d.run)
+      setSelected(restaurants.find((r) => r.id === d.run.restaurant.id))
+    })
+  }, [editId, restaurants])
+
+  const maxLimit = status?.settings?.max_orders_per_run ?? 5
+  const blocked = !editId && status?.participation
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    const v = new FormData(event.currentTarget)
+    const fields = {
+      restaurant_id: selected.id,
+      pickup_location_id: v.get('pickup_location_id'),
+      max_orders: Number(v.get('max_orders')),
+      order_deadline: new Date(v.get('order_deadline')).toISOString(),
+      pickup_time: new Date(v.get('pickup_time')).toISOString(),
+      notes: v.get('notes').trim(),
+    }
+    const runId = await run(() => (editId ? api.updateRun(editId, fields).then(() => editId) : api.createRun(fields)))
+    if (runId) navigate(`/helper/runs/${runId}`, { replace: true })
+  }
+
+  if (!restaurants || !status) return <Loading>載入政大周邊餐廳中…</Loading>
+
+  const base = editing ?? {}
+  const deadline = base.order_deadline ?? new Date(Date.now() + 30 * 60_000)
+  const pickup = base.pickup_time ?? new Date(Date.now() + 60 * 60_000)
+
+  return (
+    <div className="create-run">
+      <div className="page-top">
+        <Link to={editId ? `/helper/runs/${editId}` : '/helper'} className="back-link"><ArrowLeft size={18} aria-hidden="true" />返回</Link>
+        <h1 className="page-title">{editId ? '修改開團條件' : '選擇餐廳'}</h1>
+        <p className="muted">點擊地圖上的<span className="dot-orange" aria-hidden="true" />橘色圓點選擇餐廳。</p>
+      </div>
+      {blocked && <Feedback>{participationBlockReason(status)}</Feedback>}
+      <RestaurantMap restaurants={restaurants} pickupLocations={locations} selectedId={selected?.id} onSelect={setSelected} />
+
+      <div className={`sheet ${selected ? 'sheet--open' : ''}`} role="dialog" aria-modal="false" aria-labelledby="sheet-title" hidden={!selected}>
+        {selected && (
+          <form className="form-stack" onSubmit={handleSubmit} aria-busy={pending} key={selected.id + (editing?.id ?? '')}>
+            <div className="sheet-head">
+              <span className="tile-icon"><Store size={22} aria-hidden="true" /></span>
+              <div>
+                <h2 id="sheet-title">{selected.name}</h2>
+                <p className="muted small">{selected.category}・{selected.description}</p>
+              </div>
+              <button type="button" className="icon-button" onClick={() => setSelected(null)} aria-label="關閉開團表單"><X size={20} /></button>
+            </div>
+            <Feedback>{error}</Feedback>
+            <div className="field">
+              <label htmlFor="pickup_location_id">取餐地點</label>
+              <select id="pickup_location_id" name="pickup_location_id" defaultValue={base.pickup_location?.id ?? locations[0]?.id} required>
+                {locations.map((l) => <option key={l.id} value={l.id}>{l.name}（{l.description}）</option>)}
+              </select>
+            </div>
+            <div className="field-row field-row--even">
+              <div className="field">
+                <label htmlFor="order_deadline">收單截止</label>
+                <input id="order_deadline" name="order_deadline" type="datetime-local" defaultValue={toLocalInput(deadline)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="pickup_time">取餐時間</label>
+                <input id="pickup_time" name="pickup_time" type="datetime-local" defaultValue={toLocalInput(pickup)} required />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="max_orders">接單上限（最多 {maxLimit} 位 Buyer）</label>
+              <input id="max_orders" name="max_orders" type="number" min={1} max={maxLimit} defaultValue={base.max_orders ?? Math.min(3, maxLimit)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="notes">補充說明（選填）</label>
+              <textarea id="notes" name="notes" maxLength={200} rows={2} defaultValue={base.notes ?? ''} placeholder="例如：只收便當類、會在 12:10 出發" />
+            </div>
+            <p className="reward-note"><Coins size={17} aria-hidden="true" />每完成一筆訂單，你可獲得 1 點。</p>
+            <button className="button button--primary" type="submit" disabled={pending || Boolean(blocked)}>
+              {pending ? '處理中…' : editId ? '儲存修改' : '確認發布代買團'}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}

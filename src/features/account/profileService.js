@@ -1,8 +1,10 @@
+import { api, isDemoMode } from '../../services/api'
 import { supabase } from '../../services/supabase/client'
 
 const profileFields = 'id, full_name, department, grade, avatar, created_at, updated_at'
 
 export async function fetchProfile(userId, signal) {
+  if (isDemoMode) return api.fetchProfile(userId)
   const { data, error } = await supabase.from('profiles')
     .select(profileFields)
     .eq('id', userId)
@@ -15,6 +17,7 @@ export async function fetchProfile(userId, signal) {
 }
 
 export async function updateProfile(userId, { full_name, department, grade }) {
+  if (isDemoMode) return api.updateProfile(userId, { full_name, department, grade })
   const { data, error } = await supabase.from('profiles')
     .update({ full_name, department, grade })
     .eq('id', userId)

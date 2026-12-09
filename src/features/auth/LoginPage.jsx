@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Feedback } from '../../components/Feedback'
+import { isDemoMode } from '../../services/api'
+import { DEMO_PASSWORD, demoAccounts } from '../../services/api/demoBackend'
 import { useAuth } from './AuthProvider'
 import { loginErrorMessage } from './authMessages'
 import { PasswordField } from './PasswordField'
@@ -14,14 +16,16 @@ export function LoginPage() {
     event.preventDefault()
     const form = event.currentTarget
     const values = new FormData(form)
-    const email = values.get('email').trim()
-    const password = values.get('password')
+    await login(values.get('email').trim(), values.get('password'), form)
+  }
+
+  async function login(email, password, form) {
 
     if (!email || !password) {
       setError('請輸入 Email 和密碼。')
       return
     }
-    if (form.elements.email.validity.typeMismatch) {
+    if (form?.elements.email.validity.typeMismatch) {
       setError('請輸入有效的 Email 格式。')
       return
     }
@@ -43,6 +47,19 @@ export function LoginPage() {
     <>
       <h1>登入 CampusBuy</h1>
       <p className="page-lead">請使用專案管理者提供的測試帳號登入。</p>
+      {isDemoMode && (
+        <div className="demo-login">
+          <p><strong>本機 Demo 模式</strong>：資料只存在這個瀏覽器。開兩個視窗各登入一個帳號，就能模擬兩台手機。</p>
+          <div className="demo-accounts">
+            {demoAccounts.map((account) => (
+              <button key={account.id} type="button" className="button button--secondary" disabled={submitting}
+                onClick={() => login(account.email, DEMO_PASSWORD)}>
+                {account.full_name}<small>{account.email}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <form className="form-stack" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
         <Feedback>{configError || error}</Feedback>
         <div className="field">

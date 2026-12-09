@@ -1,4 +1,39 @@
-# CampusBuy · Functional Prototype V0.1
+# CampusBuy · V0.2 Demo
+
+## 快速看 Demo（不需要 Supabase）
+
+```sh
+npm install
+npm run demo
+```
+
+會開啟瀏覽器並進入**本機 Demo 模式**：資料存在瀏覽器 localStorage，登入頁可一鍵選擇示範帳號（密碼皆為 `demo1234`）。
+開**兩個瀏覽器視窗**分別登入「王小明（Helper）」和「林小華（Buyer）」，就能模擬兩台手機的完整流程；「系統管理者」帳號可處理異常訂單。
+Helper 管理頁的「Demo：模擬時間經過」可快轉到收單截止或取餐逾時。帳號頁最下方可「重置 Demo 資料」。
+
+## V0.2 套用到 Supabase（管理者）
+
+依序在 SQL Editor 執行（各執行一次）：
+
+1. `supabase/migrations/20261210000100_campusbuy_v02_schema.sql`：資料表、RLS、初始 5 點、示範餐廳與取餐地點、Realtime。
+2. `supabase/migrations/20261210000200_campusbuy_v02_functions.sql`：所有交易 RPC（開團、加入、取消、驗證、異常結案…）。
+
+截止與逾時的自動處理：先在 Dashboard → Integrations 啟用 **Cron (pg_cron)** 再執行第 2 份；若已執行過，可補跑
+`select cron.schedule('campusbuy-expire-runs', '* * * * *', 'select public.expire_runs()');`。
+指定管理者：`insert into public.app_admins (user_id) values ('<管理者的 auth user id>');`
+
+| 模組 | 主要檔案 |
+|---|---|
+| A 架構／資料庫 | `supabase/migrations/2026121000*`、`src/services/api/`（`supabaseBackend.js`＝正式、`demoBackend.js`＝本機 Demo，兩者介面相同） |
+| B 地圖 | `src/features/map/RestaurantMap.jsx`、`src/services/api/seedData.js` |
+| C Helper | `src/features/helper/` |
+| D Buyer | `src/features/buyer/` |
+| E 聊天室 | `src/features/chat/ChatPage.jsx` |
+| F 點數／驗證／異常 | `src/features/points/`、SQL 中的 `verify_pickup`、`campusbuy_settle_order`、`resolve_dispute` |
+
+---
+
+# （V0.1 說明）CampusBuy · Functional Prototype V0.1
 
 CampusBuy 是國立政治大學的校園午餐代買原型。Buyer（購餐者）可以從加入代買團與訂單入口開始操作。Helper（代買者）可以從發起代買團與代買團管理入口開始操作。兩者是同一個帳號可切換的操作模式。
 

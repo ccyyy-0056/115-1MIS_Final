@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { LogOut, Pencil, UserRound } from 'lucide-react'
+import { LogOut, Pencil, RotateCcw, ShieldCheck, UserRound } from 'lucide-react'
+import { Link } from 'react-router'
+import { isDemoMode } from '../../services/api'
+import { demoTools } from '../../services/api/demoBackend'
+import { WalletSummary } from '../points/WalletPage'
+import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
 import { FeatureLink } from '../../components/FeatureLink'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAuth } from '../auth/AuthProvider'
@@ -57,6 +62,8 @@ function ProfileForm({ profile, email, pending, onSave, onCancel }) {
 export default function AccountPage() {
   const { user, signOut } = useAuth()
   const { profile, loading, error, saving, retry, save } = useProfile()
+  const { status } = useMyStatus()
+  const p = status?.participation
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -118,10 +125,22 @@ export default function AccountPage() {
           <ProfileForm profile={profile} email={email} pending={saving} onSave={saveProfile} onCancel={() => setEditing(false)} />
         )}
       </section>
+      <section className="panel workspace-section stack" aria-labelledby="trade-heading">
+        <h2 id="trade-heading">點數與交易狀態</h2>
+        <WalletSummary />
+        {p ? (
+          <p>
+            <strong>進行中：</strong>{p.role === 'HELPER' ? '擔任 Helper' : '擔任 Buyer'}・{p.restaurant_name}　
+            <Link to={p.role === 'HELPER' ? `/helper/runs/${p.run_id}` : `/buyer/runs/${p.run_id}`}>查看</Link>
+            <br /><span className="muted small">{participationBlockReason(status)}</span>
+          </p>
+        ) : <p className="muted">目前沒有進行中的交易，可以開團或加入代買團。</p>}
+        {status?.is_admin && <Link className="button button--secondary" to="/account/disputes"><ShieldCheck size={18} aria-hidden="true" />異常訂單處理（管理者）</Link>}
+      </section>
       <section className="workspace-section" aria-labelledby="settings-heading">
         <h2 id="settings-heading">帳號功能</h2>
         <div className="feature-grid">
-          {accountFeatures.map(({ to, icon, title }) => <FeatureLink key={to} to={to} icon={icon} title={title} />)}
+          {accountFeatures.map(({ to, icon, title, description }) => <FeatureLink key={to} to={to} icon={icon} title={title} description={description} />)}
         </div>
       </section>
       <div className="signout">
@@ -130,6 +149,11 @@ export default function AccountPage() {
           <LogOut size={19} aria-hidden="true" />
           {signingOut ? '登出中…' : '登出'}
         </button>
+        {isDemoMode && (
+          <button type="button" className="link-button" onClick={() => { if (window.confirm('清除這個瀏覽器中的所有 Demo 資料（代買團、訂單、點數）？')) demoTools.reset() }}>
+            <RotateCcw size={15} aria-hidden="true" />重置 Demo 資料
+          </button>
+        )}
       </div>
     </>
   )

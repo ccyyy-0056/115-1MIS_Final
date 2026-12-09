@@ -1,27 +1,24 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { api, isDemoMode } from '../../services/api'
 import { supabase, supabaseConfigError } from '../../services/supabase/client'
 
 const AuthContext = createContext(null)
+const backendReady = isDemoMode || Boolean(supabase)
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(supabase ? undefined : null)
+  const [user, setUser] = useState(backendReady ? undefined : null)
 
   useEffect(() => {
-    if (!supabase) return
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession)
-    })
-
-    return () => subscription.unsubscribe()
+    if (!backendReady) return
+    return api.auth.onChange(setUser)
   }, [])
 
   const value = {
-    ready: session !== undefined,
-    user: session?.user ?? null,
-    configError: supabaseConfigError,
-    signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
-    signOut: () => supabase.auth.signOut({ scope: 'local' }),
+    ready: user !== undefined,
+    user: user ?? null,
+    configError: isDemoMode ? '' : supabaseConfigError,
+    signIn: (email, password) => api.auth.signIn(email, password),
+    signOut: () => api.auth.signOut(),
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

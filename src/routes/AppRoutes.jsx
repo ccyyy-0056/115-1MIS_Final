@@ -8,16 +8,24 @@ import { useAuth } from '../features/auth/AuthProvider'
 import { DemoRegistrationPage } from '../features/auth/DemoRegistrationPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RoleSelectionPage } from '../features/auth/RoleSelectionPage'
-import { BuyerPage, buyerFeatures } from '../features/buyer/BuyerPage'
-import { HelperPage, helperFeatures } from '../features/helper/HelperPage'
+import { BuyerOrdersPage } from '../features/buyer/BuyerOrdersPage'
+import { BuyerPage } from '../features/buyer/BuyerPage'
+import { JoinRunPage } from '../features/buyer/JoinRunPage'
+import { OrderPage } from '../features/buyer/OrderPage'
+import { ChatPage } from '../features/chat/ChatPage'
+import { CreateRunPage } from '../features/helper/CreateRunPage'
+import { HelperPage } from '../features/helper/HelperPage'
+import { HelperRunPage } from '../features/helper/HelperRunPage'
+import { HelperRunsPage } from '../features/helper/HelperRunsPage'
+import { AdminDisputesPage } from '../features/points/AdminDisputesPage'
+import { WalletPage } from '../features/points/WalletPage'
+import { StatusProvider } from '../features/status/StatusProvider'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout'
 
 const AccountPage = lazy(() => import('../features/account/AccountPage'))
 
 const placeholders = [
-  ...buyerFeatures.map((feature) => ({ ...feature, backTo: '/buyer', backLabel: '返回 Buyer' })),
-  ...helperFeatures.map((feature) => ({ ...feature, backTo: '/helper', backLabel: '返回 Helper' })),
   ...accountSettingsFeatures.map((feature) => ({ ...feature, backTo: '/account', backLabel: '返回帳號' })),
 ]
 
@@ -34,7 +42,9 @@ function SignedInWorkspace() {
 
   return (
     <ProfileProvider key={user.id} userId={user.id}>
-      <WorkspaceLayout />
+      <StatusProvider>
+        <WorkspaceLayout />
+      </StatusProvider>
     </ProfileProvider>
   )
 }
@@ -58,6 +68,15 @@ export function AppRoutes() {
         <Route element={<SignedInWorkspace />}>
           <Route path="/buyer" element={<BuyerPage />} />
           <Route path="/helper" element={<HelperPage />} />
+          <Route path="/helper/create" element={<CreateRunPage />} />
+          <Route path="/helper/runs" element={<HelperRunsPage />} />
+          <Route path="/helper/runs/:runId" element={<HelperRunPage />} />
+          <Route path="/buyer/orders" element={<BuyerOrdersPage />} />
+          <Route path="/buyer/runs/:runId" element={<OrderPage />} />
+          <Route path="/buyer/runs/:runId/join" element={<JoinRunPage />} />
+          <Route path="/runs/:runId/chat" element={<ChatPage />} />
+          <Route path="/account/wallet" element={<WalletPage />} />
+          <Route path="/account/disputes" element={<AdminDisputesPage />} />
           <Route
             path="/account"
             element={<Suspense fallback={<Loading>載入帳號頁面中…</Loading>}><AccountPage /></Suspense>}

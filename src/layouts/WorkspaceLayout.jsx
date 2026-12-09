@@ -1,6 +1,7 @@
 import { BriefcaseBusiness, ShoppingBag, UserRound } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { Brand } from '../components/Brand'
+import { isDemoMode } from '../services/api'
 
 const navigation = [
   { to: '/helper', label: 'Helper', icon: BriefcaseBusiness },
@@ -15,7 +16,7 @@ export function WorkspaceLayout() {
       <header className="workspace-header">
         <div className="workspace-header-inner">
           <Brand />
-          <span className="campus">政大午餐代買</span>
+          <span className="campus">{isDemoMode ? <span className="demo-tag">本機 Demo</span> : '政大午餐代買'}</span>
         </div>
       </header>
       <main className="workspace-main content-width" id="main-content" tabIndex={-1}><Outlet /></main>
