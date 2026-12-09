@@ -2,7 +2,7 @@ import { ArrowLeft, Coins, Store, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Feedback, Loading } from '../../components/Feedback'
-import { useAction } from '../../components/useAsync'
+import { useAction, useLiveQuery } from '../../components/useAsync'
 import { toLocalInput } from '../../lib/format'
 import { api } from '../../services/api'
 import { RestaurantMap } from '../map/RestaurantMap'
@@ -13,24 +13,32 @@ export function CreateRunPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const editId = params.get('edit')
-  const { status } = useMyStatus()
-  const [restaurants, setRestaurants] = useState()
-  const [locations, setLocations] = useState([])
+  const { status, error: statusError } = useMyStatus()
+  const { data, error: loadError } = useLiveQuery(async () => {
+    const [restaurants, locations] = await Promise.all([api.listRestaurants(), api.listPickupLocations()])
+    return { restaurants, locations }
+  })
+  const restaurants = data?.restaurants
+  const locations = data?.locations ?? []
   const [selected, setSelected] = useState(null)
   const [editing, setEditing] = useState(null)
-  const { pending, error, run } = useAction()
+  const { pending, error, setError, run } = useAction()
 
   useEffect(() => {
-    Promise.all([api.listRestaurants(), api.listPickupLocations()]).then(([r, l]) => { setRestaurants(r); setLocations(l) })
-  }, [])
-
-  useEffect(() => {
-    if (!editId || !restaurants) return
+    if (!editId) return
+    let cancelled = false
     api.getRunDetail(editId).then((d) => {
+      if (cancelled) return
       setEditing(d.run)
-      setSelected(restaurants.find((r) => r.id === d.run.restaurant.id))
-    })
-  }, [editId, restaurants])
+      setSelected(d.run.restaurant)
+    }).catch((cause) => { if (!cancelled) setError(cause.message) })
+    return () => { cancelled = true }
+  }, [editId])
+
+  useEffect(() => {
+    if (!restaurants) return
+    setSelected((previous) => previous ? restaurants.find((r) => r.id === previous.id) ?? null : null)
+  }, [restaurants])
 
   const maxLimit = status?.settings?.max_orders_per_run ?? 5
   const blocked = !editId && status?.participation
@@ -50,6 +58,7 @@ export function CreateRunPage() {
     if (runId) navigate(`/helper/runs/${runId}`, { replace: true })
   }
 
+  if (loadError || statusError) return <Feedback>{loadError || statusError}</Feedback>
   if (!restaurants || !status) return <Loading>載入政大周邊餐廳中…</Loading>
 
   const base = editing ?? {}
@@ -64,6 +73,8 @@ export function CreateRunPage() {
         <p className="muted">點擊地圖上的<span className="dot-orange" aria-hidden="true" />橘色圓點選擇餐廳。</p>
       </div>
       {blocked && <Feedback>{participationBlockReason(status)}</Feedback>}
+      {restaurants.length === 0 && <Feedback>目前沒有可選店家，請管理者先在「店家管理」新增或啟用店家。</Feedback>}
+      {!selected && <Feedback>{error}</Feedback>}
       <RestaurantMap restaurants={restaurants} pickupLocations={locations} selectedId={selected?.id} onSelect={setSelected} />
 
       <div className={`sheet ${selected ? 'sheet--open' : ''}`} role="dialog" aria-modal="false" aria-labelledby="sheet-title" hidden={!selected}>
@@ -73,7 +84,8 @@ export function CreateRunPage() {
               <span className="tile-icon"><Store size={22} aria-hidden="true" /></span>
               <div>
                 <h2 id="sheet-title">{selected.name}</h2>
-                <p className="muted small">{selected.category}・{selected.description}</p>
+                <p className="muted small">{selected.address}</p>
+                <p className="muted small">{[selected.category, selected.description].filter(Boolean).join('・')}</p>
               </div>
               <button type="button" className="icon-button" onClick={() => setSelected(null)} aria-label="關閉開團表單"><X size={20} /></button>
             </div>

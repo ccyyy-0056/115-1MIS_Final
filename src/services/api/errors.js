@@ -3,6 +3,7 @@ const messages = {
   NOT_AUTHENTICATED: '登入狀態已失效，請重新登入。',
   ALREADY_PARTICIPATING: '你目前已有進行中的代買活動，結案後才能再開團或加入。',
   RESTAURANT_NOT_FOUND: '找不到這間餐廳，請重新從地圖選擇。',
+  RESTAURANT_INVALID: '請填寫店名、完整地址，並在地圖上選擇有效位置。',
   PICKUP_LOCATION_NOT_FOUND: '請選擇取餐地點。',
   MAX_ORDERS_INVALID: '接單上限不符合系統設定。',
   DEADLINE_IN_PAST: '收單截止時間必須晚於現在。',

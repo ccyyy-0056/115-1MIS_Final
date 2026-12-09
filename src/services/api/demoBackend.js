@@ -4,6 +4,7 @@
 // 分頁之間透過 BroadcastChannel 即時同步。
 import { ApiError } from './errors'
 import { defaultSettings, legacyDemoRestaurants, seedPickupLocations, seedRestaurants } from './seedData'
+import { restaurantFields } from './restaurantFields'
 
 const DB_KEY = 'campusbuy-demo-db-v1'
 const SESSION_KEY = 'campusbuy-demo-session'
@@ -32,6 +33,7 @@ const iso = (d) => new Date(d).toISOString()
 function freshDb() {
   const db = {
     settings: { ...defaultSettings },
+    restaurants: seedRestaurants.map((r) => ({ ...r, is_active: true })),
     profiles: {}, wallets: {}, pointTx: [], runs: [], orders: [], items: [], verifications: {},
     participations: {}, messages: [], disputes: [], admins: [], seq: { msg: 0, tx: 0 },
   }
@@ -50,7 +52,11 @@ function freshDb() {
 function load() {
   try {
     const raw = localStorage.getItem(DB_KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const db = JSON.parse(raw)
+      db.restaurants ??= seedRestaurants.map((r) => ({ ...r, is_active: true }))
+      return db
+    }
   } catch { /* fall through */ }
   const db = freshDb()
   localStorage.setItem(DB_KEY, JSON.stringify(db))
@@ -83,7 +89,7 @@ const fail = (code) => { throw new ApiError(code) }
 
 // ───────────── 內部工具 ─────────────
 const name = (db, userId) => db.profiles[userId]?.full_name || demoAccounts.find((a) => a.id === userId)?.email.split('@')[0] || '同學'
-const restaurantOf = (id) => seedRestaurants.find((r) => r.id === id) ?? legacyDemoRestaurants.find((r) => r.id === id)
+const restaurantOf = (id) => load().restaurants.find((r) => r.id === id) ?? legacyDemoRestaurants.find((r) => r.id === id)
 const locationOf = (id) => seedPickupLocations.find((l) => l.id === id)
 const activeOrders = (db, runId) => db.orders.filter((o) => o.run_id === runId && o.status !== 'CANCELLED')
 const isMember = (db, runId, userId) => {
@@ -158,7 +164,7 @@ function validateItems(db, items) {
 }
 
 function validateRun(db, f) {
-  if (!seedRestaurants.some((r) => r.id === f.restaurant_id)) fail('RESTAURANT_NOT_FOUND')
+  if (!db.restaurants.some((r) => r.id === f.restaurant_id && r.is_active)) fail('RESTAURANT_NOT_FOUND')
   if (!locationOf(f.pickup_location_id)) fail('PICKUP_LOCATION_NOT_FOUND')
   const max = Number(f.max_orders)
   if (!Number.isInteger(max) || max < 1 || max > db.settings.max_orders_per_run) fail('MAX_ORDERS_INVALID')
@@ -258,7 +264,30 @@ export const demoBackend = {
     return db.profiles[userId]
   }),
 
-  listRestaurants: async () => seedRestaurants,
+  listRestaurants: () => call((db) => db.restaurants.filter((r) => r.is_active), false),
+  listManagedRestaurants: () => call((db) => {
+    if (!db.admins.includes(currentUserId())) fail('NOT_ADMIN')
+    return db.restaurants
+  }, false),
+  saveRestaurant: (input) => call((db) => {
+    if (!db.admins.includes(currentUserId())) fail('NOT_ADMIN')
+    const fields = restaurantFields(input)
+    if (input.id) {
+      const restaurant = db.restaurants.find((r) => r.id === input.id) ?? fail('RESTAURANT_NOT_FOUND')
+      Object.assign(restaurant, fields)
+      return restaurant
+    }
+    const restaurant = { ...fields, id: uuid(), is_active: true }
+    db.restaurants.push(restaurant)
+    return restaurant
+  }),
+  setRestaurantActive: (id, active) => call((db) => {
+    if (!db.admins.includes(currentUserId())) fail('NOT_ADMIN')
+    if (typeof active !== 'boolean') fail('RESTAURANT_INVALID')
+    const restaurant = db.restaurants.find((r) => r.id === id) ?? fail('RESTAURANT_NOT_FOUND')
+    restaurant.is_active = active
+    return restaurant
+  }),
   listPickupLocations: async () => seedPickupLocations,
 
   getMyStatus: () => call((db) => {

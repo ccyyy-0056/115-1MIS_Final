@@ -20,8 +20,20 @@ Helper 管理頁的「Demo：模擬時間經過」可快轉到收單截止或取
 1. `supabase/migrations/20261210000100_campusbuy_v02_schema.sql`：資料表、RLS、初始 5 點、示範餐廳與取餐地點、Realtime。
 2. `supabase/migrations/20261210000200_campusbuy_v02_functions.sql`：所有交易 RPC（開團、加入、取消、驗證、異常結案…）。
 3. `supabase/migrations/20261210000300_replace_restaurants.sql`：以 Excel 的 6 家真實店家取代地圖上的示範店家；已初始化的專案只需補跑這份，不必重跑舊 migration。
+4. `supabase/migrations/20261210000400_admin_restaurants.sql`：管理者新增／編輯／啟停用店家的 RPC、權限及 Realtime。
 
-全新專案須先執行 V0.1 的 `supabase/migrations/20261209000100_create_profiles.sql`，再依序執行上述三份。
+全新專案須先執行 V0.1 的 `supabase/migrations/20261209000100_create_profiles.sql`，再依序執行上述四份。
+
+### 在 Leaflet 地圖管理可選店家
+
+店家日常維護直接透過地圖與表單完成，不需要讀取或匯入 Excel。下方 6 家店僅為初始名單。
+
+1. 使用系統管理者帳號登入，在「帳號」進入「店家管理（管理者）」；網址為 `/account/restaurants`。Demo 可直接選用「系統管理者」示範帳號。
+2. 按「新增店家」，縮放／拖曳 Leaflet 地圖並點選店家所在位置。綠點及經緯度欄位會顯示選定位置；也可輸入已確認的經緯度。底圖標示不是可直接匯入的店家資料，請核對店名與完整地址後填寫。
+3. 按「儲存店家」。Helper 在「發起代買團」即可選取已啟用的店家，並帶入店名與地址。切回頁面或重新整理可更新名單。
+4. 點橘點或名單的「編輯／定位」可修改店家。編輯時點選地圖會調整該店位置；要新增另一家，請先按「新增店家」。停用的店家不再提供新開團選擇，既有訂單資料仍保留，可隨時重新啟用。
+
+Demo 的變更儲存在同一瀏覽器、同一網址的 localStorage，重新整理後保留；重置 Demo 會恢復初始名單。Supabase 的變更儲存在 `public.restaurants`，需先套用第 4 份 migration，且登入帳號已列入 `public.app_admins`。一般帳號無法透過店家管理 RPC 寫入。店家新增／編輯可由 Realtime 更新名單；停用後若未即時消失，重新整理即可，後端仍會阻擋選用停用店家開團。
 
 ### 政大周邊真實店家
 
@@ -36,7 +48,7 @@ Helper 管理頁的「Demo：模擬時間經過」可快轉到收單截止或取
 | 珍妹麵店 | [Google Maps](https://maps.app.goo.gl/dsVtYzt3TEt2gQtv8) |
 | 食鼎鵝肉 | [Google Maps](https://maps.app.goo.gl/HDsVaS31ryFXKKCTA) |
 
-Demo 模式重新整理後即載入這 6 家店，不必重置帳號、點數或訂單；舊 Demo 店家只保留供歷史訂單顯示。Supabase 模式由管理者在 SQL Editor 套用第 3 份 migration 後重新整理。這份 migration 只停用原始 8 家示範店，不刪除舊訂單，也不修改其他自行新增的店家。
+舊 Demo 儲存資料會自動補上這 6 家初始店家，不必重置帳號、點數或訂單；後續以管理者儲存的名單為準，舊 Demo 店家只保留供歷史訂單顯示。Supabase 模式由管理者在 SQL Editor 套用第 3 份 migration 後重新整理。這份 migration 只停用原始 8 家示範店，不刪除舊訂單，也不修改其他自行新增的店家；完成初始匯入後，日常維護請使用「店家管理」，避免重跑第 3 份覆蓋初始店家的後續修改。
 
 ### 排程與權限
 

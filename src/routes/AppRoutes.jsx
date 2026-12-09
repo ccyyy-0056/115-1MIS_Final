@@ -17,6 +17,7 @@ import { CreateRunPage } from '../features/helper/CreateRunPage'
 import { HelperPage } from '../features/helper/HelperPage'
 import { HelperRunPage } from '../features/helper/HelperRunPage'
 import { HelperRunsPage } from '../features/helper/HelperRunsPage'
+import { AdminRestaurantsPage } from '../features/map/AdminRestaurantsPage'
 import { AdminDisputesPage } from '../features/points/AdminDisputesPage'
 import { WalletPage } from '../features/points/WalletPage'
 import { StatusProvider } from '../features/status/StatusProvider'
@@ -77,6 +78,7 @@ export function AppRoutes() {
           <Route path="/runs/:runId/chat" element={<ChatPage />} />
           <Route path="/account/wallet" element={<WalletPage />} />
           <Route path="/account/disputes" element={<AdminDisputesPage />} />
+          <Route path="/account/restaurants" element={<AdminRestaurantsPage />} />
           <Route
             path="/account"
             element={<Suspense fallback={<Loading>載入帳號頁面中…</Loading>}><AccountPage /></Suspense>}

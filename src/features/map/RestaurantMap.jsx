@@ -1,7 +1,7 @@
 import 'leaflet/dist/leaflet.css'
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { CircleMarker, MapContainer, TileLayer, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import { NCCU_CENTER } from '../../services/api/seedData'
 
 // 組員 B：政大周邊餐廳地圖。橘色圓點＝可選餐廳；深色小點＝校內取餐地點。
@@ -19,7 +19,12 @@ function FlyTo({ target }) {
   return null
 }
 
-export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, onSelect }) {
+function LocationPicker({ onLocationSelect }) {
+  useMapEvents({ click: (event) => onLocationSelect({ lat: event.latlng.lat, lng: event.latlng.lng }) })
+  return null
+}
+
+export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, onSelect, onLocationSelect, draftLocation }) {
   const [query, setQuery] = useState('')
   const selected = restaurants.find((r) => r.id === selectedId)
   const matches = useMemo(() => {
@@ -47,6 +52,7 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
         )}
       </div>
       <MapContainer center={NCCU_CENTER} zoom={16} minZoom={14} maxZoom={19} className="map" zoomControl={false} attributionControl>
+        <ZoomControl position="bottomright" />
         <TileLayer url={tiles.url} attribution={tiles.attribution} maxZoom={19} className="map-tiles" />
         {pickupLocations.map((l) => (
           <CircleMarker key={l.id} center={[l.lat, l.lng]} radius={5}
@@ -58,6 +64,7 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
           const active = r.id === selectedId
           return (
             <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={active ? 13 : 10}
+              bubblingMouseEvents={false}
               pathOptions={{ color: '#fff', weight: 3, fillColor: active ? '#9b2b08' : '#e8692c', fillOpacity: 1 }}
               eventHandlers={{ click: () => onSelect(r) }}>
               <Tooltip direction="top" offset={[0, -8]} permanent={active}>
@@ -66,6 +73,13 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
             </CircleMarker>
           )
         })}
+        {onLocationSelect && <LocationPicker onLocationSelect={onLocationSelect} />}
+        {draftLocation && Number.isFinite(draftLocation.lat) && Number.isFinite(draftLocation.lng) && (
+          <CircleMarker center={[draftLocation.lat, draftLocation.lng]} radius={14}
+            interactive={false} pathOptions={{ color: '#174c3c', weight: 3, fillColor: '#34846b', fillOpacity: 0.8 }}>
+            <Tooltip permanent direction="top">待儲存的店家位置</Tooltip>
+          </CircleMarker>
+        )}
         <FlyTo target={selected} />
       </MapContainer>
     </div>

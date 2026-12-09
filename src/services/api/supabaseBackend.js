@@ -1,5 +1,6 @@
 import { supabase } from '../supabase/client'
 import { toApiError } from './errors'
+import { restaurantFields } from './restaurantFields'
 
 async function rpc(name, params) {
   const { data, error } = await supabase.rpc(name, params)
@@ -34,6 +35,15 @@ export const supabaseBackend = {
   },
 
   listRestaurants: () => select(supabase.from('restaurants').select('id, name, category, address, description, lat, lng').order('name')),
+  listManagedRestaurants: () => rpc('admin_list_restaurants'),
+  saveRestaurant: (input) => {
+    const f = restaurantFields(input)
+    return rpc('admin_save_restaurant', {
+      p_id: input.id ?? null, p_name: f.name, p_address: f.address,
+      p_lat: f.lat, p_lng: f.lng, p_category: f.category, p_description: f.description,
+    })
+  },
+  setRestaurantActive: (id, active) => rpc('admin_set_restaurant_active', { p_id: id, p_active: active }),
   listPickupLocations: () => select(supabase.from('pickup_locations').select('id, name, description, lat, lng, sort_order').order('sort_order')),
 
   async getMyStatus() { await expireIfDue(); return rpc('get_my_status') },
@@ -71,7 +81,7 @@ export const supabaseBackend = {
   // 任何代買團、訂單或點數變動時通知（RLS 決定使用者收到哪些事件）
   subscribeChanges(callback) {
     const channel = supabase.channel(`changes-${crypto.randomUUID()}`)
-    for (const table of ['runs', 'orders', 'point_wallets']) {
+    for (const table of ['runs', 'orders', 'point_wallets', 'restaurants']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => callback())
     }
     channel.subscribe()
