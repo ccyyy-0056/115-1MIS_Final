@@ -8,11 +8,11 @@
   },
   "scripts": {
     "start": "npm ci && npm run dev -- --open",
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "demo": "vite --mode demo --open",
-    "build:demo": "vite build --mode demo"
+    "dev": "vite --configLoader native",
+    "build": "vite build --configLoader native",
+    "preview": "vite preview --configLoader native",
+    "demo": "vite --configLoader native --mode demo --open",
+    "build:demo": "vite build --configLoader native --mode demo"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -7,6 +7,8 @@ npm install
 npm run demo
 ```
 
+Windows PowerShell 若無法執行 `npm`，可改用 `npm.cmd run demo`。啟動指令使用 Node.js 直接載入 Vite 設定，快取存於目前使用者的系統暫存目錄，避免共用專案目錄的 `.vite-temp`／`.vite` 寫入權限問題。更新啟動設定後，請先在舊終端機按 Ctrl+C，再重新執行指令。
+
 會開啟瀏覽器並進入**本機 Demo 模式**：資料存在瀏覽器 localStorage，登入頁可一鍵選擇示範帳號（密碼皆為 `demo1234`）。
 開**兩個瀏覽器視窗**分別登入「王小明（Helper）」和「林小華（Buyer）」，就能模擬兩台手機的完整流程；「系統管理者」帳號可處理異常訂單。
 Helper 管理頁的「Demo：模擬時間經過」可快轉到收單截止或取餐逾時。帳號頁最下方可「重置 Demo 資料」。
@@ -17,6 +19,26 @@ Helper 管理頁的「Demo：模擬時間經過」可快轉到收單截止或取
 
 1. `supabase/migrations/20261210000100_campusbuy_v02_schema.sql`：資料表、RLS、初始 5 點、示範餐廳與取餐地點、Realtime。
 2. `supabase/migrations/20261210000200_campusbuy_v02_functions.sql`：所有交易 RPC（開團、加入、取消、驗證、異常結案…）。
+3. `supabase/migrations/20261210000300_replace_restaurants.sql`：以 Excel 的 6 家真實店家取代地圖上的示範店家；已初始化的專案只需補跑這份，不必重跑舊 migration。
+
+全新專案須先執行 V0.1 的 `supabase/migrations/20261209000100_create_profiles.sql`，再依序執行上述三份。
+
+### 政大周邊真實店家
+
+店名與完整地址依 `CampusBuy restaurant list.xlsx` 的「工作表1」A2:C7；經緯度取自同檔 B2:B7 的 Google Maps 店家定位（`!3d`／`!4d`，非地圖視窗中心）。分類僅供搜尋，不代表完整菜單。
+
+| 店家 | Excel 提供的地圖連結 |
+|---|---|
+| 雞肉本家 | [Google Maps](https://maps.app.goo.gl/jbA1totHp3QeRK1u5) |
+| 滇味廚房 | [Google Maps](https://maps.app.goo.gl/FvkB7GuR8x1wvaSM9) |
+| 喜記港式燒臘 | [Google Maps](https://maps.app.goo.gl/Pty4CUuouVtWgQWH6) |
+| 樂坡BonBox | [Google Maps](https://maps.app.goo.gl/BEsxECfLrhLLjZU67) |
+| 珍妹麵店 | [Google Maps](https://maps.app.goo.gl/dsVtYzt3TEt2gQtv8) |
+| 食鼎鵝肉 | [Google Maps](https://maps.app.goo.gl/HDsVaS31ryFXKKCTA) |
+
+Demo 模式重新整理後即載入這 6 家店，不必重置帳號、點數或訂單；舊 Demo 店家只保留供歷史訂單顯示。Supabase 模式由管理者在 SQL Editor 套用第 3 份 migration 後重新整理。這份 migration 只停用原始 8 家示範店，不刪除舊訂單，也不修改其他自行新增的店家。
+
+### 排程與權限
 
 截止與逾時的自動處理：先在 Dashboard → Integrations 啟用 **Cron (pg_cron)** 再執行第 2 份；若已執行過，可補跑
 `select cron.schedule('campusbuy-expire-runs', '* * * * *', 'select public.expire_runs()');`。

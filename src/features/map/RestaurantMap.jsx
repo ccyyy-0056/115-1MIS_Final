@@ -25,21 +25,21 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
   const matches = useMemo(() => {
     const q = query.trim()
     if (!q) return []
-    return restaurants.filter((r) => `${r.name}${r.category}${r.description}`.includes(q)).slice(0, 5)
+    return restaurants.filter((r) => `${r.name}${r.category}${r.description}${r.address}`.includes(q)).slice(0, 6)
   }, [query, restaurants])
 
   return (
     <div className="map-shell">
       <div className="map-search">
         <Search size={18} aria-hidden="true" />
-        <input type="search" placeholder="搜尋餐廳或類別，例如：麵、咖哩" value={query}
+        <input type="search" placeholder="搜尋餐廳、類別或地址" value={query}
           onChange={(e) => setQuery(e.target.value)} aria-label="搜尋餐廳" />
         {matches.length > 0 && (
           <ul className="map-search-results">
             {matches.map((r) => (
               <li key={r.id}>
                 <button type="button" onClick={() => { onSelect(r); setQuery('') }}>
-                  <strong>{r.name}</strong><span className="muted">{r.category}</span>
+                  <strong>{r.name}</strong><span className="muted">{r.address}</span>
                 </button>
               </li>
             ))}
@@ -60,7 +60,9 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
             <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={active ? 13 : 10}
               pathOptions={{ color: '#fff', weight: 3, fillColor: active ? '#9b2b08' : '#e8692c', fillOpacity: 1 }}
               eventHandlers={{ click: () => onSelect(r) }}>
-              <Tooltip direction="top" offset={[0, -8]} permanent={active}>{r.name}</Tooltip>
+              <Tooltip direction="top" offset={[0, -8]} permanent={active}>
+                <strong>{r.name}</strong><br />{r.address}
+              </Tooltip>
             </CircleMarker>
           )
         })}

@@ -1,10 +1,20 @@
-// 示範用的餐廳與取餐地點。座標與店名為 Demo 用的近似資料，
-// 正式資料由組員 B 實地核對後寫入 Supabase 的 restaurants / pickup_locations。
-// 本檔與 supabase/migrations/20261210000100_campusbuy_v02_schema.sql 的種子資料保持一致。
+// 餐廳店名及地址來源：CampusBuy restaurant list.xlsx，工作表1 A2:C7。
+// 座標取自 B2:B7 Google Maps 連結的 !3d / !4d 店家位置（不是 @ 視窗中心）。
+// 與 20261210000300_replace_restaurants.sql 保持一致；校內取餐點仍為示範資料。
 
 export const NCCU_CENTER = [24.9874, 121.5755]
 
 export const seedRestaurants = [
+  { id: '33333333-0000-4000-8000-000000000001', name: '雞肉本家', category: '雞肉飯／健康餐', address: '116臺北市文山區萬興里指南路二段81號', description: '', lat: 24.9878824, lng: 121.575156 },
+  { id: '33333333-0000-4000-8000-000000000002', name: '滇味廚房', category: '雲南料理', address: '116臺北市文山區政大里指南路二段167號', description: '', lat: 24.9874019, lng: 121.5776291 },
+  { id: '33333333-0000-4000-8000-000000000003', name: '喜記港式燒臘', category: '港式燒臘', address: '116臺北市文山區萬興里指南路二段131號', description: '', lat: 24.9875721, lng: 121.576922 },
+  { id: '33333333-0000-4000-8000-000000000004', name: '樂坡BonBox', category: '健康餐盒', address: '116臺北市文山區指南路二段18號', description: '', lat: 24.9878084, lng: 121.5744771 },
+  { id: '33333333-0000-4000-8000-000000000005', name: '珍妹麵店', category: '麵食', address: '116臺北市文山區政大里指南路二段119巷3號1樓', description: '', lat: 24.9879449, lng: 121.5765376 },
+  { id: '33333333-0000-4000-8000-000000000006', name: '食鼎鵝肉', category: '鵝肉／小吃', address: '116臺北市文山區萬興里萬壽路7號', description: '', lat: 24.9879358, lng: 121.5758567 },
+]
+
+// 僅供已儲存的舊 Demo 訂單顯示，不出現在地圖或新開團的店家選單。
+export const legacyDemoRestaurants = [
   { id: '11111111-0000-4000-8000-000000000001', name: '指南路雞肉飯', category: '便當／飯類', address: '指南路二段（示範）', description: '雞肉飯、滷排骨飯、燙青菜', lat: 24.98855, lng: 121.57395 },
   { id: '11111111-0000-4000-8000-000000000002', name: '政大自助餐', category: '自助餐', address: '指南路二段（示範）', description: '自選菜色，份量大', lat: 24.98878, lng: 121.57520 },
   { id: '11111111-0000-4000-8000-000000000003', name: '萬壽路牛肉麵', category: '麵食', address: '萬壽路（示範）', description: '紅燒牛肉麵、清燉牛肉麵', lat: 24.98920, lng: 121.57760 },

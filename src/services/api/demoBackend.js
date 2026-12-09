@@ -3,7 +3,7 @@
 // 每個分頁各自登入（sessionStorage），開兩個視窗即可模擬兩台手機；
 // 分頁之間透過 BroadcastChannel 即時同步。
 import { ApiError } from './errors'
-import { defaultSettings, seedPickupLocations, seedRestaurants } from './seedData'
+import { defaultSettings, legacyDemoRestaurants, seedPickupLocations, seedRestaurants } from './seedData'
 
 const DB_KEY = 'campusbuy-demo-db-v1'
 const SESSION_KEY = 'campusbuy-demo-session'
@@ -83,7 +83,7 @@ const fail = (code) => { throw new ApiError(code) }
 
 // ───────────── 內部工具 ─────────────
 const name = (db, userId) => db.profiles[userId]?.full_name || demoAccounts.find((a) => a.id === userId)?.email.split('@')[0] || '同學'
-const restaurantOf = (id) => seedRestaurants.find((r) => r.id === id)
+const restaurantOf = (id) => seedRestaurants.find((r) => r.id === id) ?? legacyDemoRestaurants.find((r) => r.id === id)
 const locationOf = (id) => seedPickupLocations.find((l) => l.id === id)
 const activeOrders = (db, runId) => db.orders.filter((o) => o.run_id === runId && o.status !== 'CANCELLED')
 const isMember = (db, runId, userId) => {
@@ -158,7 +158,7 @@ function validateItems(db, items) {
 }
 
 function validateRun(db, f) {
-  if (!restaurantOf(f.restaurant_id)) fail('RESTAURANT_NOT_FOUND')
+  if (!seedRestaurants.some((r) => r.id === f.restaurant_id)) fail('RESTAURANT_NOT_FOUND')
   if (!locationOf(f.pickup_location_id)) fail('PICKUP_LOCATION_NOT_FOUND')
   const max = Number(f.max_orders)
   if (!Number.isInteger(max) || max < 1 || max > db.settings.max_orders_per_run) fail('MAX_ORDERS_INVALID')
