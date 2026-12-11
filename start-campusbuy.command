@@ -10,4 +10,5 @@ if ! command -v node > /dev/null || ! command -v npm > /dev/null ||
   exit 1
 fi
 
-exec npm start
+npm ci
+exec npm run demo

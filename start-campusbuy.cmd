@@ -11,7 +11,10 @@ where.exe npm.cmd >nul 2>&1 || goto :missing_node
 node -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit(major > 22 || (major === 22 && minor >= 12) ? 0 : 1)"
 if errorlevel 1 goto :missing_node
 
-call npm.cmd start
+call npm.cmd ci
+if errorlevel 1 goto :failed
+
+call npm.cmd run demo
 if errorlevel 1 goto :failed
 
 popd

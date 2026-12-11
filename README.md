@@ -7,6 +7,11 @@ npm install
 npm run demo
 ```
 
+在專案根目錄直接執行啟動器也會進入本機 Demo 模式：
+
+- Windows：雙擊 `start-campusbuy.cmd`
+- macOS：雙擊 `start-campusbuy.command`
+
 Windows PowerShell 若無法執行 `npm`，可改用 `npm.cmd run demo`。啟動指令使用 Node.js 直接載入 Vite 設定，快取存於目前使用者的系統暫存目錄，避免共用專案目錄的 `.vite-temp`／`.vite` 寫入權限問題。更新啟動設定後，請先在舊終端機按 Ctrl+C，再重新執行指令。
 
 會開啟瀏覽器並進入**本機 Demo 模式**：資料存在瀏覽器 localStorage，登入頁可一鍵選擇示範帳號（密碼皆為 `demo1234`）。
