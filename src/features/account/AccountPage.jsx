@@ -3,11 +3,11 @@ import { LogOut, Pencil, RotateCcw, ShieldCheck, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { isDemoMode } from '../../services/api'
 import { demoTools } from '../../services/api/demoBackend'
-import { WalletSummary } from '../points/WalletPage'
 import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
 import { FeatureLink } from '../../components/FeatureLink'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAuth } from '../auth/AuthProvider'
+import { translate as t } from '../../lib/i18n'
 import { accountFeatures } from './accountFeatures'
 import { useProfile } from './ProfileProvider'
 import { profileErrorMessage } from './profileService'
@@ -26,7 +26,7 @@ function ProfileForm({ profile, email, pending, onSave, onCancel }) {
     const values = new FormData(event.currentTarget)
     const fields = Object.fromEntries(profileFields.map(({ name }) => [name, values.get(name).trim()]))
     if (Object.values(fields).some((value) => !value)) {
-      setError('請填寫姓名、系所及年級。')
+      setError(t('請填寫姓名、系所及年級。'))
       return
     }
 
@@ -34,7 +34,7 @@ function ProfileForm({ profile, email, pending, onSave, onCancel }) {
     try {
       await onSave(fields)
     } catch (cause) {
-      setError(profileErrorMessage(cause, '儲存失敗。請檢查網路後再試一次。'))
+      setError(t(profileErrorMessage(cause, '儲存失敗。請檢查網路後再試一次。')))
     }
   }
 
@@ -43,17 +43,17 @@ function ProfileForm({ profile, email, pending, onSave, onCancel }) {
       <Feedback>{error}</Feedback>
       {profileFields.map(({ name, label, maxLength }) => (
         <div key={name} className="field">
-          <label htmlFor={name}>{label}</label>
+          <label htmlFor={name}>{t(label)}</label>
           <input id={name} name={name} defaultValue={profile[name]} maxLength={maxLength} required disabled={pending} />
         </div>
       ))}
       <div className="field">
-        <label htmlFor="profile-email">Email（唯讀）</label>
+        <label htmlFor="profile-email">{t('Email（唯讀）')}</label>
         <input id="profile-email" value={email} readOnly />
       </div>
       <div className="button-row">
-        <button type="button" className="button button--secondary" onClick={onCancel} disabled={pending}>取消</button>
-        <button type="submit" className="button button--primary" disabled={pending}>{pending ? '儲存中…' : '儲存'}</button>
+        <button type="button" className="button button--secondary" onClick={onCancel} disabled={pending}>{t('取消')}</button>
+        <button type="submit" className="button button--primary" disabled={pending}>{pending ? t('儲存中…') : t('儲存')}</button>
       </div>
     </form>
   )
@@ -68,8 +68,8 @@ export default function AccountPage() {
   const [saved, setSaved] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState('')
-  const email = user.email ?? '未設定'
-  const name = profile?.full_name || '尚未設定姓名'
+  const email = user.email ?? t('未設定')
+  const name = profile?.full_name || t('尚未設定姓名')
   const initial = profile?.avatar === 'initial' && Array.from(profile.full_name || '')[0]
 
   async function saveProfile(fields) {
@@ -84,9 +84,9 @@ export default function AccountPage() {
 
     try {
       const { error: authError } = await signOut()
-      if (authError) setSignOutError('暫時無法完成登出，請稍後再試。')
+      if (authError) setSignOutError(t('暫時無法完成登出，請稍後再試。'))
     } catch {
-      setSignOutError('暫時無法完成登出，請稍後再試。')
+      setSignOutError(t('暫時無法完成登出，請稍後再試。'))
     } finally {
       setSigningOut(false)
     }
@@ -94,19 +94,19 @@ export default function AccountPage() {
 
   return (
     <>
-      <h1>帳號</h1>
+      <h1>{t('帳號')}</h1>
       <section className="panel profile-panel workspace-section" aria-labelledby="profile-heading">
         <div className="section-heading">
-          <h2 id="profile-heading">個人資料</h2>
+          <h2 id="profile-heading">{t('個人資料')}</h2>
           {profile && !editing && (
             <button type="button" className="button button--secondary" disabled={saving || signingOut} onClick={() => { setSaved(false); setEditing(true) }}>
-              <Pencil size={16} aria-hidden="true" /> 編輯
+              <Pencil size={16} aria-hidden="true" /> {t('編輯')}
             </button>
           )}
         </div>
-        <Feedback tone="success">{saved && '個人資料已儲存。'}</Feedback>
-        {loading && <Loading>讀取個人資料中…</Loading>}
-        {error && <div className="profile-error"><Feedback>{error}</Feedback><button type="button" className="button button--secondary" onClick={retry}>重新讀取</button></div>}
+        <Feedback tone="success">{saved && t('個人資料已儲存。')}</Feedback>
+        {loading && <Loading>{t('讀取個人資料中…')}</Loading>}
+        {error && <div className="profile-error"><Feedback>{error}</Feedback><button type="button" className="button button--secondary" onClick={retry}>{t('重新讀取')}</button></div>}
         {!editing && (
           <>
             <div className="profile-summary">
@@ -115,8 +115,8 @@ export default function AccountPage() {
             </div>
             {profile && (
               <dl className="profile-details">
-                <div><dt>系所</dt><dd>{profile.department || '尚未設定'}</dd></div>
-                <div><dt>年級</dt><dd>{profile.grade || '尚未設定'}</dd></div>
+                <div><dt>{t('系所')}</dt><dd>{profile.department || t('尚未設定')}</dd></div>
+                <div><dt>{t('年級')}</dt><dd>{profile.grade || t('尚未設定')}</dd></div>
               </dl>
             )}
           </>
@@ -126,19 +126,18 @@ export default function AccountPage() {
         )}
       </section>
       <section className="panel workspace-section stack" aria-labelledby="trade-heading">
-        <h2 id="trade-heading">點數與交易狀態</h2>
-        <WalletSummary />
+        <h2 id="trade-heading">{t('交易狀態')}</h2>
         {p ? (
           <p>
-            <strong>進行中：</strong>{p.role === 'HELPER' ? '擔任 Helper' : '擔任 Buyer'}・{p.restaurant_name}　
-            <Link to={p.role === 'HELPER' ? `/helper/runs/${p.run_id}` : `/buyer/runs/${p.run_id}`}>查看</Link>
-            <br /><span className="muted small">{participationBlockReason(status)}</span>
+            <strong>{t('進行中：')}</strong>{t(p.role === 'HELPER' ? '擔任 Helper' : '擔任 Buyer')}・{p.restaurant_name}　
+            <Link to={p.role === 'HELPER' ? `/helper/runs/${p.run_id}` : `/buyer/runs/${p.run_id}`}>{t('查看')}</Link>
+            <br /><span className="muted small">{t(participationBlockReason(status))}</span>
           </p>
-        ) : <p className="muted">目前沒有進行中的交易，可以開團或加入代買團。</p>}
-        {status?.is_admin && <Link className="button button--secondary" to="/account/disputes"><ShieldCheck size={18} aria-hidden="true" />異常訂單處理（管理者）</Link>}
+        ) : <p className="muted">{t('目前沒有進行中的交易，可以開團或加入代買團。')}</p>}
+        {status?.is_admin && <Link className="button button--secondary" to="/account/disputes"><ShieldCheck size={18} aria-hidden="true" />{t('異常訂單處理（管理者）')}</Link>}
       </section>
       <section className="workspace-section" aria-labelledby="settings-heading">
-        <h2 id="settings-heading">帳號功能</h2>
+        <h2 id="settings-heading">{t('帳號功能')}</h2>
         <div className="feature-grid">
           {accountFeatures.map(({ to, icon, title, description }) => <FeatureLink key={to} to={to} icon={icon} title={title} description={description} />)}
         </div>
@@ -147,11 +146,11 @@ export default function AccountPage() {
         <Feedback>{signOutError}</Feedback>
         <button type="button" className="button button--secondary" onClick={handleSignOut} disabled={signingOut || saving}>
           <LogOut size={19} aria-hidden="true" />
-          {signingOut ? '登出中…' : '登出'}
+          {signingOut ? t('登出中…') : t('登出')}
         </button>
         {isDemoMode && (
-          <button type="button" className="link-button" onClick={() => { if (window.confirm('清除這個瀏覽器中的所有 Demo 資料（代買團、訂單、點數）？')) demoTools.reset() }}>
-            <RotateCcw size={15} aria-hidden="true" />重置 Demo 資料
+          <button type="button" className="link-button" onClick={() => { if (window.confirm(t('清除這個瀏覽器中的所有 Demo 資料（代買團、訂單、愛心）？'))) demoTools.reset() }}>
+            <RotateCcw size={15} aria-hidden="true" />{t('重置 Demo 資料')}
           </button>
         )}
       </div>

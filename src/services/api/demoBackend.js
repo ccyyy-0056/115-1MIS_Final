@@ -28,11 +28,39 @@ channel?.addEventListener('message', (event) => notify(event.data))
 const uuid = () => crypto.randomUUID()
 const now = () => new Date()
 const iso = (d) => new Date(d).toISOString()
+const localDateKey = (date = now()) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+  return `${values.year}-${values.month}-${values.day}`
+}
+
+function normalizeDb(db) {
+  db.helperContributions ??= []
+  for (const wallet of Object.values(db.wallets ?? {})) {
+    wallet.helper_progress = Number.isInteger(wallet.helper_progress)
+      ? Math.max(0, Math.min(2, wallet.helper_progress))
+      : 0
+    if (wallet.daily_earned_on !== localDateKey()) {
+      wallet.daily_earned_hearts = 0
+      wallet.daily_earned_on = localDateKey()
+    } else {
+      wallet.daily_earned_hearts = Number.isInteger(wallet.daily_earned_hearts)
+        ? Math.max(0, wallet.daily_earned_hearts)
+        : 0
+    }
+  }
+  return db
+}
 
 function freshDb() {
   const db = {
     settings: { ...defaultSettings },
-    profiles: {}, wallets: {}, pointTx: [], runs: [], orders: [], items: [], verifications: {},
+    profiles: {}, wallets: {}, pointTx: [], helperContributions: [], runs: [], orders: [], items: [], verifications: {},
     participations: {}, messages: [], disputes: [], admins: [], seq: { msg: 0, tx: 0 },
   }
   for (const account of demoAccounts) {
@@ -40,8 +68,11 @@ function freshDb() {
       id: account.id, full_name: account.full_name, department: account.department, grade: account.grade,
       avatar: 'initial', created_at: iso(now()), updated_at: iso(now()),
     }
-    db.wallets[account.id] = { available: db.settings.initial_points, held: 0 }
-    db.pointTx.push({ id: ++db.seq.tx, user_id: account.id, order_id: null, kind: 'INITIAL', delta_available: db.settings.initial_points, delta_held: 0, note: '帳號初始化點數', created_at: iso(now()) })
+    db.wallets[account.id] = {
+      available: db.settings.initial_points, held: 0, helper_progress: 0,
+      daily_earned_hearts: 0, daily_earned_on: localDateKey(),
+    }
+    db.pointTx.push({ id: ++db.seq.tx, user_id: account.id, order_id: null, kind: 'INITIAL', delta_available: db.settings.initial_points, delta_held: 0, note: '帳號初始化愛心', created_at: iso(now()) })
     if (account.admin) db.admins.push(account.id)
   }
   return db
@@ -50,7 +81,7 @@ function freshDb() {
 function load() {
   try {
     const raw = localStorage.getItem(DB_KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) return normalizeDb(JSON.parse(raw))
   } catch { /* fall through */ }
   const db = freshDb()
   localStorage.setItem(DB_KEY, JSON.stringify(db))
@@ -108,6 +139,41 @@ function addTx(db, userId, orderId, kind, delta_available, delta_held, note, act
   wallet.held += delta_held
 }
 
+function awardHelperProgress(db, order, actor, note) {
+  const run = db.runs.find((r) => r.id === order.run_id)
+  const helperId = run?.helper_id
+  const wallet = db.wallets[helperId]
+  if (!run || !wallet) fail('WALLET_NOT_FOUND')
+
+  const completedAt = now()
+  const duplicateOrder = db.helperContributions.some((c) => c.order_id === order.id)
+  if (duplicateOrder) return 0
+
+  db.helperContributions.push({
+    order_id: order.id,
+    run_id: order.run_id,
+    helper_id: helperId,
+    buyer_id: order.buyer_id,
+    completed_at: iso(completedAt),
+  })
+
+  const today = localDateKey(completedAt)
+  if (wallet.daily_earned_on !== today) {
+    wallet.daily_earned_on = today
+    wallet.daily_earned_hearts = 0
+  }
+
+  wallet.helper_progress += 1
+  let earned = 0
+  if (wallet.helper_progress >= 3) {
+    wallet.helper_progress -= 3
+    earned = 1
+    addTx(db, helperId, order.id, 'EARN', earned, 0, note, actor)
+  }
+  wallet.daily_earned_hearts += earned
+  return earned
+}
+
 function settleOrder(db, order, mode, actor, note) {
   const hold = db.pointTx.find((t) => t.order_id === order.id && t.user_id === order.buyer_id && t.kind === 'HOLD')
   if (!hold) fail('HOLD_NOT_FOUND')
@@ -115,10 +181,10 @@ function settleOrder(db, order, mode, actor, note) {
   if (mode === 'REFUND') {
     addTx(db, order.buyer_id, order.id, 'REFUND', amount, -amount, note, actor)
   } else {
-    const run = db.runs.find((r) => r.id === order.run_id)
     addTx(db, order.buyer_id, order.id, 'SPEND', 0, -amount, note, actor)
-    addTx(db, run.helper_id, order.id, 'EARN', amount, 0, note, actor)
+    return awardHelperProgress(db, order, actor, '累計完成 3 筆代買訂單獎勵')
   }
+  return 0
 }
 
 function setOrder(order, status) {
@@ -266,7 +332,7 @@ export const demoBackend = {
     const p = db.participations[uid]
     const run = p && db.runs.find((r) => r.id === p.run_id)
     return {
-      wallet: db.wallets[uid],
+      wallet: { ...db.wallets[uid], hearts: db.wallets[uid].available },
       participation: p ? {
         ...p, run_status: run.status, order_status: db.orders.find((o) => o.id === p.order_id)?.status ?? null,
         restaurant_name: restaurantOf(run.restaurant_id).name,
@@ -278,7 +344,11 @@ export const demoBackend = {
 
   listOpenRuns: () => call((db) => db.runs
     .filter((r) => r.status === 'OPEN' && new Date(r.order_deadline) > now())
-    .sort((a, b) => new Date(a.order_deadline) - new Date(b.order_deadline))
+    .sort((a, b) => {
+      const aPriority = db.wallets[a.helper_id]?.available === 0 ? 0 : 1
+      const bPriority = db.wallets[b.helper_id]?.available === 0 ? 0 : 1
+      return aPriority - bPriority || new Date(a.order_deadline) - new Date(b.order_deadline)
+    })
     .map((r) => runJson(db, r)), false),
 
   getRunDetail: (runId) => call((db) => {
@@ -381,13 +451,13 @@ export const demoBackend = {
     if (db.orders.some((o) => o.run_id === runId && o.status === 'DISPUTED')) fail('RUN_HAS_DISPUTES')
     for (const order of db.orders.filter((o) => o.run_id === runId && o.status === 'JOINED')) {
       setOrder(order, 'CANCELLED')
-      settleOrder(db, order, 'REFUND', uid, 'Helper 取消代買團，退回預扣點數')
+      settleOrder(db, order, 'REFUND', uid, 'Helper 取消代買團，退回預扣愛心')
       releaseBuyer(db, order)
     }
     run.status = 'CANCELLED'
     run.ended_at = run.updated_at = iso(now())
     delete db.participations[uid]
-    postSystem(db, runId, 'Helper 已取消代買團，所有預扣點數已退回。')
+    postSystem(db, runId, 'Helper 已取消代買團，所有預扣愛心已退回。')
   }),
 
   joinRun: (runId, items) => call((db) => {
@@ -398,7 +468,7 @@ export const demoBackend = {
     if (db.participations[uid]) fail('ALREADY_PARTICIPATING')
     if (activeOrders(db, runId).length >= run.max_orders) fail('RUN_FULL')
     const cost = db.settings.join_cost_points
-    if (db.wallets[uid].available < cost) fail('INSUFFICIENT_POINTS')
+    if (db.wallets[uid].available <= 0 || db.wallets[uid].available < cost) fail('INSUFFICIENT_POINTS')
     const clean = validateItems(db, items)
     const order = { id: uuid(), run_id: runId, buyer_id: uid, status: 'JOINED', created_at: iso(now()), updated_at: iso(now()), ended_at: null }
     db.orders.push(order)
@@ -428,7 +498,7 @@ export const demoBackend = {
     if (order.buyer_id !== uid) fail('NOT_ORDER_OWNER')
     if (order.status !== 'JOINED' || run.status !== 'OPEN' || new Date(run.order_deadline) <= now()) fail('CANCEL_NOT_ALLOWED')
     setOrder(order, 'CANCELLED')
-    settleOrder(db, order, 'REFUND', uid, 'Buyer 取消訂單，退回預扣點數')
+    settleOrder(db, order, 'REFUND', uid, 'Buyer 取消訂單，退回預扣愛心')
     releaseBuyer(db, order)
     postSystem(db, run.id, `${name(db, uid)} 取消訂單並退出代買團。`)
   }),
@@ -465,11 +535,18 @@ export const demoBackend = {
       }
       ver.used_at = iso(now())
       setOrder(order, 'COMPLETED')
-      settleOrder(db, order, 'PAYOUT', uid, '交貨驗證成功')
+      const contributionCountBefore = db.helperContributions.length
+      const earned = settleOrder(db, order, 'PAYOUT', uid, '累計完成 3 筆代買訂單獎勵')
       releaseBuyer(db, order)
-      postSystem(db, run.id, `${name(db, order.buyer_id)} 已完成取餐。`)
+      const contributionCounted = db.helperContributions.length > contributionCountBefore
+      postSystem(db, run.id, `${name(db, order.buyer_id)} 已完成取餐。${earned ? 'Helper 累計完成 3 筆代買訂單，獲得 1 顆愛心。' : ''}`)
       tryEndRun(db, run)
-      return { ok: true }
+      return {
+        ok: true,
+        earned_hearts: earned,
+        contribution_counted: contributionCounted,
+        helper_progress: db.wallets[run.helper_id].helper_progress,
+      }
     })
   },
 
@@ -482,7 +559,7 @@ export const demoBackend = {
     setOrder(order, 'DISPUTED')
     const dispute = { id: uuid(), order_id: orderId, run_id: run.id, reporter_id: uid, reason: reason.trim().slice(0, 300), status: 'OPEN', resolution: null, resolution_note: '', created_at: iso(now()), resolved_at: null }
     db.disputes.push(dispute)
-    postSystem(db, run.id, `${name(db, order.buyer_id)} 的訂單已回報交易問題，點數暫時凍結，等待管理者處理。`)
+    postSystem(db, run.id, `${name(db, order.buyer_id)} 的訂單已回報交易問題，愛心暫時凍結，等待管理者處理。`)
     return dispute.id
   }),
 
@@ -508,7 +585,7 @@ export const demoBackend = {
     setOrder(order, 'RESOLVED')
     Object.assign(dispute, { status: 'RESOLVED', resolution, resolution_note: note.trim(), resolved_by: uid, resolved_at: iso(now()) })
     releaseBuyer(db, order)
-    postSystem(db, run.id, `管理者已處理 ${name(db, order.buyer_id)} 的異常訂單（點數${label}）。`)
+    postSystem(db, run.id, `管理者已處理 ${name(db, order.buyer_id)} 的異常訂單（愛心${label}）。`)
     tryEndRun(db, run)
   }),
 

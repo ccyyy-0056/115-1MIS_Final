@@ -1,14 +1,18 @@
-const timeFormat = new Intl.DateTimeFormat('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
-const dateTimeFormat = new Intl.DateTimeFormat('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+import { getCurrentLanguage, getIntlLocale, translate as t } from './i18n'
 
-export const formatTime = (value) => (value ? timeFormat.format(new Date(value)) : '—')
-export const formatDateTime = (value) => (value ? dateTimeFormat.format(new Date(value)) : '—')
+export const formatTime = (value) => (value ? new Intl.DateTimeFormat(getIntlLocale(), { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value)) : '—')
+export const formatDateTime = (value) => (value ? new Intl.DateTimeFormat(getIntlLocale(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value)) : '—')
 
 export function relativeMinutes(value) {
   const diff = Math.round((new Date(value) - Date.now()) / 60_000)
-  if (diff > 0) return diff >= 60 ? `${Math.floor(diff / 60)} 小時 ${diff % 60} 分後` : `${diff} 分鐘後`
-  if (diff === 0) return '即將'
-  return `${-diff} 分鐘前`
+  if (diff === 0) return t('即將')
+  if (getCurrentLanguage() === 'zh-TW') {
+    if (diff > 0) return diff >= 60 ? `${Math.floor(diff / 60)} 小時 ${diff % 60} 分後` : `${diff} 分鐘後`
+    return `${-diff} 分鐘前`
+  }
+  const unit = Math.abs(diff) >= 60 ? 'hour' : 'minute'
+  const amount = unit === 'hour' ? Math.round(diff / 60) : diff
+  return new Intl.RelativeTimeFormat(getIntlLocale(), { numeric: 'auto' }).format(amount, unit)
 }
 
 // datetime-local 欄位使用的本地時間字串

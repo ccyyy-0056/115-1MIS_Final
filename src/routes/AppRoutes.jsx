@@ -22,6 +22,7 @@ import { WalletPage } from '../features/points/WalletPage'
 import { StatusProvider } from '../features/status/StatusProvider'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout'
+import { translate as t } from '../lib/i18n'
 
 const AccountPage = lazy(() => import('../features/account/AccountPage'))
 
@@ -51,7 +52,7 @@ function SignedInWorkspace() {
 
 export function AppRoutes() {
   const { ready, user } = useAuth()
-  if (!ready) return <Loading fullscreen>確認登入狀態中…</Loading>
+  if (!ready) return <Loading fullscreen>{t('確認登入狀態中…')}</Loading>
 
   return (
     <Routes>
@@ -79,7 +80,7 @@ export function AppRoutes() {
           <Route path="/account/disputes" element={<AdminDisputesPage />} />
           <Route
             path="/account"
-            element={<Suspense fallback={<Loading>載入帳號頁面中…</Loading>}><AccountPage /></Suspense>}
+            element={<Suspense fallback={<Loading>{t('載入帳號頁面中…')}</Loading>}><AccountPage /></Suspense>}
           />
           {placeholders.map(({ to, ...props }) => (
             <Route key={to} path={to} element={<PlaceholderPage {...props} />} />

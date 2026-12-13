@@ -68,7 +68,7 @@ export const supabaseBackend = {
   listMessages: (runId, afterId = 0) => rpc('list_messages', { p_run_id: runId, p_after_id: afterId }),
   sendMessage: (runId, body) => rpc('send_message', { p_run_id: runId, p_body: body }),
 
-  // 任何代買團、訂單或點數變動時通知（RLS 決定使用者收到哪些事件）
+  // 任何代買團、訂單或愛心餘額變動時通知（RLS 決定使用者收到哪些事件）
   subscribeChanges(callback) {
     const channel = supabase.channel(`changes-${crypto.randomUUID()}`)
     for (const table of ['runs', 'orders', 'point_wallets']) {

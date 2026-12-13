@@ -4,7 +4,7 @@ import { api } from '../../services/api'
 
 const StatusContext = createContext(null)
 
-// 目前帳號的點數、進行中交易（單一參與限制）與管理者身分，全站共用
+// 目前帳號的愛心、Helper 累計進度、進行中交易與管理者身分，全站共用
 export function StatusProvider({ children }) {
   const { data, error, reload } = useLiveQuery(() => api.getMyStatus())
   return <StatusContext.Provider value={{ status: data, error, reload }}>{children}</StatusContext.Provider>
