@@ -18,9 +18,9 @@ export const orderStatus = {
 }
 
 export const pointKinds = {
-  INITIAL: '初始點數',
+  INITIAL: '初始愛心',
   HOLD: '加入預扣',
-  REFUND: '退回點數',
+  REFUND: '退回愛心',
   SPEND: '完成交易',
   EARN: '代買報酬',
 }

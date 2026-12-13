@@ -19,7 +19,7 @@ const messages = {
   RUN_HAS_DISPUTES: '有異常訂單尚待管理者處理，暫時無法取消整團。',
   CANNOT_JOIN_OWN_RUN: '不能加入自己發起的代買團。',
   RUN_FULL: '這個代買團已額滿。',
-  INSUFFICIENT_POINTS: '點數不足，無法加入代買團。你仍可擔任 Helper 賺取點數。',
+  INSUFFICIENT_POINTS: '愛心不足，無法加入代買團。你仍可擔任 Helper，累計完成不同 Buyer 的訂單可獲得愛心。',
   ITEMS_REQUIRED: '請至少填寫一項餐點。',
   ITEM_NAME_INVALID: '請填寫餐點名稱（最多 60 字）。',
   ITEM_QUANTITY_INVALID: '餐點數量至少為 1。',

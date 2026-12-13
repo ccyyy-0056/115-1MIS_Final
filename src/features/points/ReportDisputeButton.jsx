@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { Feedback } from '../../components/Feedback'
 import { useAction } from '../../components/useAsync'
 import { api } from '../../services/api'
+import { translate as t } from '../../lib/i18n'
 
-// 組員 F：回報交易問題。訂單轉為 DISPUTED，預扣點數凍結，等待管理者結案。
+// 組員 F：回報交易問題。訂單轉為 DISPUTED，預扣愛心凍結，等待管理者結案。
 export function ReportDisputeButton({ orderId }) {
   const [open, setOpen] = useState(false)
   const { pending, error, run } = useAction()
@@ -17,19 +18,19 @@ export function ReportDisputeButton({ orderId }) {
   }
 
   if (!open) {
-    return <button type="button" className="link-button" onClick={() => setOpen(true)}><TriangleAlert size={15} aria-hidden="true" />回報交易問題</button>
+    return <button type="button" className="link-button" onClick={() => setOpen(true)}><TriangleAlert size={15} aria-hidden="true" />{t('回報交易問題')}</button>
   }
   return (
     <form className="form-stack dispute-form" onSubmit={handleSubmit}>
       <div className="field">
-        <label htmlFor={`reason-${orderId}`}>遇到什麼問題？</label>
-        <textarea id={`reason-${orderId}`} name="reason" rows={2} maxLength={300} required placeholder="例如：約定地點等不到人、餐點完全無法提供" />
+        <label htmlFor={`reason-${orderId}`}>{t('遇到什麼問題？')}</label>
+        <textarea id={`reason-${orderId}`} name="reason" rows={2} maxLength={300} required placeholder={t('例如：約定地點等不到人、餐點完全無法提供')} />
       </div>
-      <p className="muted small">送出後這筆訂單的點數會凍結，由管理者確認後結案。</p>
+      <p className="muted small">{t('送出後這筆訂單的愛心會凍結，由管理者確認後結案。')}</p>
       <Feedback>{error}</Feedback>
       <div className="button-row">
-        <button type="button" className="button button--secondary" onClick={() => setOpen(false)}>取消</button>
-        <button className="button button--danger" disabled={pending}>{pending ? '送出中…' : '送出回報'}</button>
+        <button type="button" className="button button--secondary" onClick={() => setOpen(false)}>{t('取消')}</button>
+        <button className="button button--danger" disabled={pending}>{pending ? t('送出中…') : t('送出回報')}</button>
       </div>
     </form>
   )

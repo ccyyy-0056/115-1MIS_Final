@@ -1,9 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { Loading } from '../components/Feedback'
-import { PlaceholderPage } from '../components/PlaceholderPage'
-import { accountSettingsFeatures } from '../features/account/accountFeatures'
 import { ProfileProvider } from '../features/account/ProfileProvider'
+import { NotificationSettingsPage } from '../features/account/NotificationSettingsPage'
 import { useAuth } from '../features/auth/AuthProvider'
 import { DemoRegistrationPage } from '../features/auth/DemoRegistrationPage'
 import { LoginPage } from '../features/auth/LoginPage'
@@ -23,12 +22,9 @@ import { WalletPage } from '../features/points/WalletPage'
 import { StatusProvider } from '../features/status/StatusProvider'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout'
+import { translate as t } from '../lib/i18n'
 
 const AccountPage = lazy(() => import('../features/account/AccountPage'))
-
-const placeholders = [
-  ...accountSettingsFeatures.map((feature) => ({ ...feature, backTo: '/account', backLabel: '返回帳號' })),
-]
 
 function GuestOnly() {
   return useAuth().user ? <Navigate to="/roles" replace /> : <Outlet />
@@ -52,7 +48,7 @@ function SignedInWorkspace() {
 
 export function AppRoutes() {
   const { ready, user } = useAuth()
-  if (!ready) return <Loading fullscreen>確認登入狀態中…</Loading>
+  if (!ready) return <Loading fullscreen>{t('確認登入狀態中…')}</Loading>
 
   return (
     <Routes>
@@ -77,15 +73,13 @@ export function AppRoutes() {
           <Route path="/buyer/runs/:runId/join" element={<JoinRunPage />} />
           <Route path="/runs/:runId/chat" element={<ChatPage />} />
           <Route path="/account/wallet" element={<WalletPage />} />
+          <Route path="/account/notifications" element={<NotificationSettingsPage />} />
           <Route path="/account/disputes" element={<AdminDisputesPage />} />
           <Route path="/account/restaurants" element={<AdminRestaurantsPage />} />
           <Route
             path="/account"
-            element={<Suspense fallback={<Loading>載入帳號頁面中…</Loading>}><AccountPage /></Suspense>}
+            element={<Suspense fallback={<Loading>{t('載入帳號頁面中…')}</Loading>}><AccountPage /></Suspense>}
           />
-          {placeholders.map(({ to, ...props }) => (
-            <Route key={to} path={to} element={<PlaceholderPage {...props} />} />
-          ))}
         </Route>
       </Route>
       <Route path="*" element={<Navigate to={user ? '/roles' : '/login'} replace />} />

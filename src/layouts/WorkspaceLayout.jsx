@@ -1,6 +1,9 @@
-import { BriefcaseBusiness, ShoppingBag, UserRound } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { BriefcaseBusiness, Heart, ShoppingBag, UserRound } from 'lucide-react'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { Brand } from '../components/Brand'
+import { MobileStatus } from '../components/MobileStatus'
+import { useMyStatus } from '../features/status/StatusProvider'
+import { translate as t } from '../lib/i18n'
 import { isDemoMode } from '../services/api'
 
 const navigation = [
@@ -10,26 +13,43 @@ const navigation = [
 ]
 
 export function WorkspaceLayout() {
+  const { pathname } = useLocation()
+  const { status } = useMyStatus()
+  const isHelperHome = pathname.replace(/\/$/, '') === '/helper'
+  const isRoleHome = isHelperHome || pathname.replace(/\/$/, '') === '/buyer'
+  const hearts = status?.wallet?.hearts ?? status?.wallet?.available
+  const helperProgress = status?.wallet?.helper_progress ?? 0
+
   return (
-    <>
-      <a className="skip-link" href="#main-content">前往主要內容</a>
+    <div className="workspace-shell">
+      <a className="skip-link" href="#main-content">{t('前往主要內容')}</a>
+      <MobileStatus />
       <header className="workspace-header">
         <div className="workspace-header-inner">
           <Brand />
-          <span className="campus">{isDemoMode ? <span className="demo-tag">本機 Demo</span> : '政大午餐代買'}</span>
+          <div className={`workspace-header-meta${isHelperHome ? ' workspace-header-meta--helper' : ''}`}>
+            {isRoleHome
+              ? hearts !== undefined && (
+                <>
+                  {isHelperHome && <p className="helper-progress"><strong>{helperProgress}/3</strong><span>{t('再完成 {count} 筆 +1 ♥', { count: 3 - helperProgress })}</span></p>}
+                  <span className="header-balance" aria-label={t('目前餘額 {hearts}', { hearts })}><Heart size={21} fill="currentColor" aria-hidden="true" /><strong>{hearts}</strong></span>
+                </>
+              )
+              : isDemoMode ? <span className="campus"><span className="demo-tag">{t('本機 Demo')}</span></span> : <span className="campus">{t('政大午餐代買')}</span>}
+          </div>
         </div>
       </header>
       <main className="workspace-main content-width" id="main-content" tabIndex={-1}><Outlet /></main>
-      <nav className="bottom-nav" aria-label="主要導覽">
+      <nav className="bottom-nav" aria-label={t('主要導覽')}>
         <div className="bottom-nav-inner">
           {navigation.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} className={({ isActive }) => isActive ? 'tab tab--active' : 'tab'}>
               <Icon size={22} aria-hidden="true" />
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </NavLink>
           ))}
         </div>
       </nav>
-    </>
+    </div>
   )
 }

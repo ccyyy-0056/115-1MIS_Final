@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAction, useLiveQuery } from '../../components/useAsync'
 import { toLocalInput } from '../../lib/format'
+import { translate as t } from '../../lib/i18n'
 import { api } from '../../services/api'
 import { RestaurantMap } from '../map/RestaurantMap'
 import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
@@ -59,7 +60,7 @@ export function CreateRunPage() {
   }
 
   if (loadError || statusError) return <Feedback>{loadError || statusError}</Feedback>
-  if (!restaurants || !status) return <Loading>載入政大周邊餐廳中…</Loading>
+  if (!restaurants || !status) return <Loading>{t('載入政大周邊餐廳中…')}</Loading>
 
   const base = editing ?? {}
   const deadline = base.order_deadline ?? new Date(Date.now() + 30 * 60_000)
@@ -68,9 +69,9 @@ export function CreateRunPage() {
   return (
     <div className="create-run">
       <div className="page-top">
-        <Link to={editId ? `/helper/runs/${editId}` : '/helper'} className="back-link"><ArrowLeft size={18} aria-hidden="true" />返回</Link>
-        <h1 className="page-title">{editId ? '修改開團條件' : '選擇餐廳'}</h1>
-        <p className="muted">點擊地圖上的<span className="dot-orange" aria-hidden="true" />橘色圓點選擇餐廳。</p>
+        <Link to={editId ? `/helper/runs/${editId}` : '/helper'} className="back-link"><ArrowLeft size={18} aria-hidden="true" />{t('返回')}</Link>
+        <h1 className="page-title">{t(editId ? '修改開團條件' : '選擇餐廳')}</h1>
+        <p className="muted">{t('點擊地圖上的橘色圓點選擇餐廳。')}</p>
       </div>
       {blocked && <Feedback>{participationBlockReason(status)}</Feedback>}
       {restaurants.length === 0 && <Feedback>目前沒有可選店家，請管理者先在「店家管理」新增或啟用店家。</Feedback>}
@@ -85,38 +86,38 @@ export function CreateRunPage() {
               <div>
                 <h2 id="sheet-title">{selected.name}</h2>
                 <p className="muted small">{selected.address}</p>
-                <p className="muted small">{[selected.category, selected.description].filter(Boolean).join('・')}</p>
+                <p className="muted small">{[t(selected.category), selected.description].filter(Boolean).join('・')}</p>
               </div>
-              <button type="button" className="icon-button" onClick={() => setSelected(null)} aria-label="關閉開團表單"><X size={20} /></button>
+              <button type="button" className="icon-button" onClick={() => setSelected(null)} aria-label={t('關閉開團表單')}><X size={20} /></button>
             </div>
             <Feedback>{error}</Feedback>
             <div className="field">
-              <label htmlFor="pickup_location_id">取餐地點</label>
+              <label htmlFor="pickup_location_id">{t('取餐地點')}</label>
               <select id="pickup_location_id" name="pickup_location_id" defaultValue={base.pickup_location?.id ?? locations[0]?.id} required>
                 {locations.map((l) => <option key={l.id} value={l.id}>{l.name}（{l.description}）</option>)}
               </select>
             </div>
             <div className="field-row field-row--even">
               <div className="field">
-                <label htmlFor="order_deadline">收單截止</label>
+                <label htmlFor="order_deadline">{t('收單截止')}</label>
                 <input id="order_deadline" name="order_deadline" type="datetime-local" defaultValue={toLocalInput(deadline)} required />
               </div>
               <div className="field">
-                <label htmlFor="pickup_time">取餐時間</label>
+                <label htmlFor="pickup_time">{t('取餐時間')}</label>
                 <input id="pickup_time" name="pickup_time" type="datetime-local" defaultValue={toLocalInput(pickup)} required />
               </div>
             </div>
             <div className="field">
-              <label htmlFor="max_orders">接單上限（最多 {maxLimit} 位 Buyer）</label>
+              <label htmlFor="max_orders">{t('接單上限（最多 {limit} 位 Buyer）', { limit: maxLimit })}</label>
               <input id="max_orders" name="max_orders" type="number" min={1} max={maxLimit} defaultValue={base.max_orders ?? Math.min(3, maxLimit)} required />
             </div>
             <div className="field">
-              <label htmlFor="notes">補充說明（選填）</label>
-              <textarea id="notes" name="notes" maxLength={200} rows={2} defaultValue={base.notes ?? ''} placeholder="例如：只收便當類、會在 12:10 出發" />
+              <label htmlFor="notes">{t('補充說明（選填）')}</label>
+              <textarea id="notes" name="notes" maxLength={200} rows={2} defaultValue={base.notes ?? ''} placeholder={t('例如：只收便當類、會在 12:10 出發')} />
             </div>
-            <p className="reward-note"><Coins size={17} aria-hidden="true" />每完成一筆訂單，你可獲得 1 點。</p>
+            <p className="reward-note"><Coins size={17} aria-hidden="true" />{t('每累計完成 3 筆代買訂單，可獲得 1 顆愛心。')}</p>
             <button className="button button--primary" type="submit" disabled={pending || Boolean(blocked)}>
-              {pending ? '處理中…' : editId ? '儲存修改' : '確認發布代買團'}
+              {pending ? t('處理中…') : editId ? t('儲存修改') : t('確認發布代買團')}
             </button>
           </form>
         )}

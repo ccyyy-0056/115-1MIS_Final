@@ -5,6 +5,7 @@ import { Feedback, Loading } from '../../components/Feedback'
 import { StatusBadge } from '../../components/StatusBadge'
 import { useAction, useLiveQuery } from '../../components/useAsync'
 import { formatTime } from '../../lib/format'
+import { translate as t } from '../../lib/i18n'
 import { api } from '../../services/api'
 import { useAuth } from '../auth/AuthProvider'
 
@@ -64,15 +65,15 @@ export function ChatPage() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages.length])
 
-  if (loading) return <Loading>讀取聊天室中…</Loading>
+  if (loading) return <Loading>{t('讀取聊天室中…')}</Loading>
   if (error) return <Feedback>{error}</Feedback>
-  if (!canRead) return <Feedback>你不是這個代買團的成員，無法查看聊天室。</Feedback>
+  if (!canRead) return <Feedback>{t('你不是這個代買團的成員，無法查看聊天室。')}</Feedback>
 
   const { run, viewer_role: role, members } = data
   const back = role === 'HELPER' ? `/helper/runs/${run.id}` : `/buyer/runs/${run.id}`
   const readOnlyReason = ['COMPLETED', 'CANCELLED'].includes(run.status)
-    ? '代買團已結束，聊天室已封存為唯讀。'
-    : '你的訂單已結案，聊天室對你改為唯讀。'
+    ? t('代買團已結束，聊天室已封存為唯讀。')
+    : t('你的訂單已結案，聊天室對你改為唯讀。')
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -88,7 +89,7 @@ export function ChatPage() {
   return (
     <div className="chat">
       <div className="chat-head">
-        <Link to={back} className="back-link"><ArrowLeft size={18} aria-hidden="true" />返回</Link>
+        <Link to={back} className="back-link"><ArrowLeft size={18} aria-hidden="true" />{t('返回')}</Link>
         <div className="chat-title">
           <h1>{run.restaurant.name}</h1>
           <StatusBadge status={run.status} />
@@ -98,7 +99,7 @@ export function ChatPage() {
 
       <ol className="chat-list" ref={listRef} aria-live="polite">
         {messages.map((m) => m.kind === 'SYSTEM' ? (
-          <li key={m.id} className="chat-system"><span>{m.body}</span><time>{formatTime(m.created_at)}</time></li>
+          <li key={m.id} className="chat-system"><span>{t(m.body)}</span><time>{formatTime(m.created_at)}</time></li>
         ) : (
           <li key={m.id} className={`chat-bubble ${m.sender_id === user.id ? 'chat-bubble--mine' : ''}`}>
             {m.sender_id !== user.id && <span className="chat-sender">{m.sender_name}{m.sender_id === run.helper.id && '・Helper'}</span>}
@@ -111,8 +112,8 @@ export function ChatPage() {
       <Feedback>{chatError || send.error}</Feedback>
       {data.can_chat_write ? (
         <form className="chat-input" onSubmit={handleSubmit}>
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder="輸入訊息…" aria-label="訊息內容" />
-          <button className="button button--primary" disabled={send.pending || !draft.trim()} aria-label="傳送"><SendHorizontal size={19} /></button>
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder={t('輸入訊息…')} aria-label={t('訊息內容')} />
+          <button className="button button--primary" disabled={send.pending || !draft.trim()} aria-label={t('傳送')}><SendHorizontal size={19} /></button>
         </form>
       ) : (
         <p className="chat-readonly"><Lock size={16} aria-hidden="true" />{readOnlyReason}</p>
