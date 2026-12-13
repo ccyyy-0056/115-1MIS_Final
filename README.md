@@ -80,7 +80,7 @@ CampusBuy 是國立政治大學的校園午餐代買原型。Buyer（購餐者�
 
 1. 安裝 Git 與 Node.js 22.12 以上（建議使用 22 或 24 LTS，含 npm），再 clone 團隊 Repository。
 2. 向管理者拿共用的 Project URL 和 Publishable Key，依下節從 `.env.example` 建立自己的 `.env.local`。一般組員使用團隊的 Supabase 專案，不必開 Supabase Dashboard 帳號或建立新專案。
-3. Windows 在檔案總管雙擊 `start-campusbuy.cmd`。macOS 在 Finder 雙擊 `start-campusbuy.command`。啟動器會切到專案目錄、執行 `npm ci`，再啟動 Vite 並開啟瀏覽器。若瀏覽器未開啟，點終端機印出的 Local URL（預設 [http://localhost:5173](http://localhost:5173)）。停止時在終端機按 Ctrl+C。
+3. Windows 在檔案總管雙擊 `start-campusbuy.cmd`。macOS 在 Finder 雙擊 `start-campusbuy.command`。啟動器會切到專案目錄、安裝依賴，再啟動 Vite 並開啟瀏覽器。Windows 使用 `npm install`，避免每次啟動都清除 `node_modules`；macOS 使用 `npm ci`。若瀏覽器未開啟，點終端機印出的 Local URL（預設 [http://localhost:5173](http://localhost:5173)）。停止時在終端機按 Ctrl+C。
 4. 用管理者預先建立的 **CampusBuy 測試 Email 和密碼**登入。模擬註冊只供展示。管理者需先在共用 Supabase 專案執行一次 migration、關閉公開註冊，並為每位組員建立已確認的測試帳號。
 
 Windows 與 macOS 都可在 VS Code 的專案根目錄執行 `npm start`，效果與雙擊啟動器相同。也可以分開執行 `npm ci` 和 `npm run dev`。
