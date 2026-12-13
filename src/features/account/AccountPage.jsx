@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut, Pencil, RotateCcw, ShieldCheck, UserRound } from 'lucide-react'
+import { LogOut, Pencil, RotateCcw, ShieldCheck, Store, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { isDemoMode } from '../../services/api'
 import { demoTools } from '../../services/api/demoBackend'
@@ -134,6 +134,7 @@ export default function AccountPage() {
             <br /><span className="muted small">{t(participationBlockReason(status))}</span>
           </p>
         ) : <p className="muted">{t('目前沒有進行中的交易，可以開團或加入代買團。')}</p>}
+        {status?.is_admin && <Link className="button button--secondary" to="/account/restaurants"><Store size={18} aria-hidden="true" />{t('店家管理（管理者）')}</Link>}
         {status?.is_admin && <Link className="button button--secondary" to="/account/disputes"><ShieldCheck size={18} aria-hidden="true" />{t('異常訂單處理（管理者）')}</Link>}
       </section>
       <section className="workspace-section" aria-labelledby="settings-heading">
