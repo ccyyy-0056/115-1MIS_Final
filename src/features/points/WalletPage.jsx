@@ -22,7 +22,7 @@ export function WalletPage() {
         <ul className="ledger">
           {data?.map((t) => (
             <li key={t.id}>
-              <div><strong>{translate(pointKinds[t.kind] ?? t.kind)}</strong><span className="muted small">{translate(t.note)}・{formatDateTime(t.created_at)}</span></div>
+              <div><strong>{tr(pointKinds[t.kind] ?? t.kind)}</strong><span className="muted small">{tr(t.note)}・{formatDateTime(t.created_at)}</span></div>
               <div className="ledger-delta">
                 {t.delta_available !== 0 && <span className={t.delta_available > 0 ? 'plus' : 'minus'}>{tr('愛心')} {t.delta_available > 0 ? '+' : ''}{t.delta_available}</span>}
                 {t.delta_held !== 0 && <span className="muted">{tr('預扣')} {t.delta_held > 0 ? '+' : ''}{t.delta_held}</span>}
