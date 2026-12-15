@@ -19,21 +19,19 @@ let lastExpire = 0
 async function expireIfDue() {
   if (Date.now() - lastExpire < 20_000) return
   lastExpire = Date.now()
-  await supabase.rpc('expire_runs').then(() => {}, () => {})
+  await supabase.rpc('expire_runs_for_student').then(() => {}, () => {})
 }
 
-// 登入後把這台裝置登記為該帳號唯一有效的登入，其他裝置會被登出
-let pendingClaim = null
-async function signInAndClaim(email, password) {
-  const result = await supabase.auth.signInWithPassword({ email, password })
-  if (result.error) return result
-  const { error } = await supabase.rpc('claim_session', { p_device: navigator.userAgent.slice(0, 120) })
-  // 資料庫尚未套用單一裝置 migration 時（找不到函式）仍允許登入
-  if (error && error.code !== 'PGRST202' && error.code !== '42883') {
-    await supabase.auth.signOut({ scope: 'local' })
-    return { data: null, error }
-  }
-  return result
+let pendingGoogleSignIn = null
+
+async function exchangeAndClaimGoogleSession(code) {
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+  if (error) return { error }
+  if (!data.session) return { error: { code: 'missing_oauth_session' } }
+
+  const { error: claimError } = await supabase.rpc('claim_session', { p_device: navigator.userAgent.slice(0, 120) })
+  if (claimError) await supabase.auth.signOut({ scope: 'local' })
+  return { error: claimError }
 }
 
 export const supabaseBackend = {
@@ -41,20 +39,48 @@ export const supabaseBackend = {
 
   auth: {
     onChange(callback) {
-      // 不可在這個 callback 內 await Supabase 呼叫（會卡住 auth lock），所以用 then 延後通知
+      let revision = 0
       const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        (pendingClaim ?? Promise.resolve()).then(() => callback(session?.user ?? null))
+        const current = ++revision
+        const finishingSignIn = pendingGoogleSignIn?.promise
+        const notify = (user) => { if (current === revision) callback(user) }
+        // 不在 Supabase 的 auth callback 裡等待 RPC，避免與 auth lock 互等。
+        Promise.resolve().then(async () => {
+          if (!session) return notify(null)
+          const { error } = await (finishingSignIn || supabase.rpc('check_session'))
+          notify(error ? null : session.user)
+        }).catch(() => notify(null))
       })
-      return () => subscription.unsubscribe()
+      return () => {
+        revision += 1
+        subscription.unsubscribe()
+      }
     },
-    signIn(email, password) {
-      pendingClaim = signInAndClaim(email, password)
-      return pendingClaim.finally(() => { pendingClaim = null })
+    signInWithGoogle() {
+      const redirectTo = new URL(`${import.meta.env.BASE_URL}auth/callback`, window.location.origin).href
+      return supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo, scopes: 'openid', queryParams: { hd: 'g.nccu.edu.tw', prompt: 'select_account' } },
+      })
+    },
+    completeGoogleSignIn(code) {
+      // PKCE 的 code 只能使用一次，重複掛載時共用同一個交換請求。
+      if (pendingGoogleSignIn?.code === code) return pendingGoogleSignIn.promise
+      const promise = Promise.resolve().then(() => exchangeAndClaimGoogleSession(code)).catch((error) => ({ error }))
+      pendingGoogleSignIn = { code, promise }
+      return promise.finally(() => {
+        if (pendingGoogleSignIn?.promise === promise) pendingGoogleSignIn = null
+      })
     },
     signOut: () => supabase.auth.signOut({ scope: 'local' }),
     // 單一裝置登入：其他裝置登入時（Realtime）、回到前景時、每分鐘檢查一次
     watchSession(userId) {
-      const check = () => { supabase.rpc('check_session').then(({ error }) => { if (error) toApiError(error) }) }
+      const check = () => {
+        supabase.rpc('check_session').then(({ error }) => {
+          if (error?.message === 'STUDENT_GOOGLE_REQUIRED') return supabase.auth.signOut({ scope: 'local' })
+          if (error) toApiError(error)
+        })
+      }
       const channel = supabase.channel(`session-${userId}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'user_sessions', filter: `user_id=eq.${userId}` }, check)
         .subscribe()

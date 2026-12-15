@@ -1,6 +1,7 @@
 // 後端（SQL RPC 與 Demo 後端）共用的錯誤代碼 → 中文訊息
 const messages = {
   NOT_AUTHENTICATED: '登入狀態已失效，請重新登入。',
+  STUDENT_GOOGLE_REQUIRED: '請使用已由 Google 驗證的政大 Google Workspace 帳號（@g.nccu.edu.tw）。',
   SESSION_REPLACED: '此帳號已在其他裝置登入，這台裝置已自動登出。',
   ALREADY_PARTICIPATING: '你目前已有進行中的代買活動，結案後才能再開團或加入。',
   RESTAURANT_NOT_FOUND: '找不到這間餐廳，請重新從地圖選擇。',

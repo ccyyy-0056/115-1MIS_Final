@@ -35,7 +35,9 @@ export function AuthProvider({ children }) {
     ready: user !== undefined,
     user: user ?? null,
     configError: isDemoMode ? '' : supabaseConfigError,
-    signIn: (email, password) => api.auth.signIn(email, password),
+    signIn: api.auth.signIn,
+    signInWithGoogle: api.auth.signInWithGoogle,
+    completeGoogleSignIn: api.auth.completeGoogleSignIn,
     signOut: () => api.auth.signOut(),
   }
 
