@@ -7,7 +7,8 @@ import { api } from '../../services/api'
 import { useMyStatus } from '../status/StatusProvider'
 import { RestaurantMap } from './RestaurantMap'
 
-const emptyForm = { name: '', address: '', category: '', description: '', lat: '', lng: '' }
+const emptyForm = { name: '', name_translations: {}, address: '', category: '', description: '', lat: '', lng: '' }
+const nameFields = [['en', '英文店名'], ['ko', '韓文店名'], ['ja', '日文店名']]
 
 function RestaurantManager() {
   const { data: restaurants, error: loadError, loading, reload } = useLiveQuery(() => api.listManagedRestaurants())
@@ -19,8 +20,12 @@ function RestaurantManager() {
     setForm((previous) => ({ ...previous, [name]: value }))
     setNotice('')
   }
+  function translationField(code, value) {
+    setForm((previous) => ({ ...previous, name_translations: { ...previous.name_translations, [code]: value } }))
+    setNotice('')
+  }
   function selectRestaurant(restaurant) {
-    setForm({ ...restaurant })
+    setForm({ ...restaurant, name_translations: restaurant.name_translations ?? {} })
     setNotice('')
     setError('')
   }
@@ -37,7 +42,7 @@ function RestaurantManager() {
       if (isNew) {
         startNew()
       } else {
-        setForm({ ...saved })
+        setForm({ ...saved, name_translations: saved.name_translations ?? {} })
         setNotice(saved.is_active ? '店家已儲存，Helper 可於開團地圖選擇。' : '店家已儲存；目前仍停用，可從下方名單重新啟用。')
       }
       await reload()
@@ -48,7 +53,7 @@ function RestaurantManager() {
     setNotice('')
     const saved = await run(() => api.setRestaurantActive(restaurant.id, !restaurant.is_active))
     if (saved) {
-      if (form.id === saved.id) setForm({ ...saved })
+      if (form.id === saved.id) setForm({ ...saved, name_translations: saved.name_translations ?? {} })
       setNotice(saved.is_active ? '已啟用店家。' : '已停用店家，舊訂單資料會保留。')
       await reload()
     }
@@ -78,6 +83,16 @@ function RestaurantManager() {
         <fieldset disabled={pending} className="restaurant-fields form-stack">
           <div className="field"><label htmlFor="restaurant-name">店名</label>
             <input id="restaurant-name" value={form.name} onChange={(e) => field('name', e.target.value)} maxLength={60} required /></div>
+          <fieldset className="name-translations form-stack">
+            <legend>外文店名（選填）</legend>
+            <p className="muted small">切換成英文、韓文、日文介面時會顯示「外文店名／中文店名」；沒填的語言只顯示中文店名。</p>
+            <div className="form-stack">
+              {nameFields.map(([code, label]) => (
+                <div className="field" key={code}><label htmlFor={`restaurant-name-${code}`}>{label}</label>
+                  <input id={`restaurant-name-${code}`} value={form.name_translations?.[code] ?? ''} onChange={(e) => translationField(code, e.target.value)} maxLength={80} /></div>
+              ))}
+            </div>
+          </fieldset>
           <div className="field"><label htmlFor="restaurant-address">完整地址</label>
             <input id="restaurant-address" value={form.address} onChange={(e) => field('address', e.target.value)} maxLength={200} required /></div>
           <div className="field-row field-row--even">
@@ -98,7 +113,7 @@ function RestaurantManager() {
         {restaurants?.length === 0 && <p className="muted">尚無店家，請從上方地圖新增。</p>}
         {restaurants?.map((restaurant) => (
           <article key={restaurant.id} className="panel stack">
-            <div><strong>{restaurant.name}</strong> <span className="muted small">{restaurant.is_active ? '啟用中' : '已停用'}</span></div>
+            <div><strong>{restaurant.name}</strong>{Object.values(restaurant.name_translations ?? {}).length > 0 && <span className="muted small">（{Object.values(restaurant.name_translations).join('／')}）</span>} <span className="muted small">{restaurant.is_active ? '啟用中' : '已停用'}</span></div>
             <p className="muted small">{restaurant.address}</p>
             <div className="button-row button-row--start">
               <button type="button" className="button button--secondary" disabled={pending} onClick={() => selectRestaurant(restaurant)}>編輯／定位</button>
