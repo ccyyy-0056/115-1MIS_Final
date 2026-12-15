@@ -162,6 +162,17 @@ insert into public.app_admins (user_id) values ('<管理者的 auth user id>');
 3. 在帳號頁編輯並儲存姓名、系所、年級，重新整理後確認資料保留。
 4. 用兩個瀏覽器分別登入兩個帳號，一個開團、一個加入，確認聊天室、訂單狀態與愛心紀錄同步更新。
 
+## 部署到 GitHub Pages（Supabase 模式）
+
+推送到 `main` 後，`.github/workflows/deploy.yml` 會自動建置並發布到 `https://<帳號>.github.io/<repo 名稱>/`。第一次需要 repo 管理者設定：
+
+1. repo 設為 **Public**（免費方案的 Pages 需要公開 repo）。
+2. **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。
+3. **Settings → Secrets and variables → Actions → Variables** 新增 `VITE_SUPABASE_URL` 與 `VITE_SUPABASE_PUBLISHABLE_KEY`（與 `.env.local` 相同；只放 Publishable Key，不要放 Secret Key）。
+4. 到 **Actions** 分頁確認「Deploy to GitHub Pages」成功；之後也可在該頁按 **Run workflow** 手動重新部署。
+
+網站位於子路徑，`vite.config.js` 以部署流程提供的 `BASE_PATH` 設定 `base`，路由使用相同的 `basename`；流程另外複製 `404.html`，讓 `/buyer` 等頁面重新整理時仍能開啟。本機開發不受影響。
+
 ## 店家管理
 
 店家日常維護直接透過地圖與表單完成，不需要匯入 Excel。
