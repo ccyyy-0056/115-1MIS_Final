@@ -5,12 +5,12 @@
 export const NCCU_CENTER = [24.9874, 121.5755]
 
 export const seedRestaurants = [
-  { id: '33333333-0000-4000-8000-000000000001', name: '雞肉本家', category: '雞肉飯／健康餐', address: '116臺北市文山區萬興里指南路二段81號', description: '', lat: 24.9878824, lng: 121.575156 },
-  { id: '33333333-0000-4000-8000-000000000002', name: '滇味廚房', category: '雲南料理', address: '116臺北市文山區政大里指南路二段167號', description: '', lat: 24.9874019, lng: 121.5776291 },
-  { id: '33333333-0000-4000-8000-000000000003', name: '喜記港式燒臘', category: '港式燒臘', address: '116臺北市文山區萬興里指南路二段131號', description: '', lat: 24.9875721, lng: 121.576922 },
-  { id: '33333333-0000-4000-8000-000000000004', name: '樂坡BonBox', category: '健康餐盒', address: '116臺北市文山區指南路二段18號', description: '', lat: 24.9878084, lng: 121.5744771 },
-  { id: '33333333-0000-4000-8000-000000000005', name: '珍妹麵店', category: '麵食', address: '116臺北市文山區政大里指南路二段119巷3號1樓', description: '', lat: 24.9879449, lng: 121.5765376 },
-  { id: '33333333-0000-4000-8000-000000000006', name: '食鼎鵝肉', category: '鵝肉／小吃', address: '116臺北市文山區萬興里萬壽路7號', description: '', lat: 24.9879358, lng: 121.5758567 },
+  { id: '33333333-0000-4000-8000-000000000001', name: '雞肉本家', category: '雞肉飯／健康餐', address: '116臺北市文山區萬興里指南路二段81號', description: '', lat: 24.9878824, lng: 121.575156, name_translations: { en: 'Chicken Rice House', ko: '닭고기 본가', ja: '鶏肉本家' } },
+  { id: '33333333-0000-4000-8000-000000000002', name: '滇味廚房', category: '雲南料理', address: '116臺北市文山區政大里指南路二段167號', description: '', lat: 24.9874019, lng: 121.5776291, name_translations: { en: 'Yunnan Kitchen', ko: '윈난 키친', ja: '雲南キッチン' } },
+  { id: '33333333-0000-4000-8000-000000000003', name: '喜記港式燒臘', category: '港式燒臘', address: '116臺北市文山區萬興里指南路二段131號', description: '', lat: 24.9875721, lng: 121.576922, name_translations: { en: 'Hei Kee Hong Kong BBQ', ko: '희기 홍콩식 바비큐', ja: '喜記 香港式焼味' } },
+  { id: '33333333-0000-4000-8000-000000000004', name: '樂坡BonBox', category: '健康餐盒', address: '116臺北市文山區指南路二段18號', description: '', lat: 24.9878084, lng: 121.5744771, name_translations: { en: 'BonBox', ko: '본박스', ja: 'BonBox' } },
+  { id: '33333333-0000-4000-8000-000000000005', name: '珍妹麵店', category: '麵食', address: '116臺北市文山區政大里指南路二段119巷3號1樓', description: '', lat: 24.9879449, lng: 121.5765376, name_translations: { en: 'Jen Mei Noodle Shop', ko: '전메이 국수집', ja: '珍妹麺店' } },
+  { id: '33333333-0000-4000-8000-000000000006', name: '食鼎鵝肉', category: '鵝肉／小吃', address: '116臺北市文山區萬興里萬壽路7號', description: '', lat: 24.9879358, lng: 121.5758567, name_translations: { en: 'Shi Ding Goose', ko: '스딩 거위요리', ja: '食鼎 ガチョウ料理' } },
 ]
 
 // 僅供已儲存的舊 Demo 訂單顯示，不出現在地圖或新開團的店家選單。
