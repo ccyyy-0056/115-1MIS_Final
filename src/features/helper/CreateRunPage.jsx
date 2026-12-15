@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAction, useLiveQuery } from '../../components/useAsync'
 import { toLocalInput } from '../../lib/format'
-import { translate as t } from '../../lib/i18n'
+import { restaurantName, translate as t } from '../../lib/i18n'
 import { api } from '../../services/api'
 import { RestaurantMap } from '../map/RestaurantMap'
 import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
@@ -84,7 +84,7 @@ export function CreateRunPage() {
             <div className="sheet-head">
               <span className="tile-icon"><Store size={22} aria-hidden="true" /></span>
               <div>
-                <h2 id="sheet-title">{selected.name}</h2>
+                <h2 id="sheet-title">{restaurantName(selected)}</h2>
                 <p className="muted small">{selected.address}</p>
                 <p className="muted small">{[t(selected.category), selected.description].filter(Boolean).join('・')}</p>
               </div>
@@ -94,7 +94,7 @@ export function CreateRunPage() {
             <div className="field">
               <label htmlFor="pickup_location_id">{t('取餐地點')}</label>
               <select id="pickup_location_id" name="pickup_location_id" defaultValue={base.pickup_location?.id ?? locations[0]?.id} required>
-                {locations.map((l) => <option key={l.id} value={l.id}>{l.name}（{l.description}）</option>)}
+                {locations.map((l) => <option key={l.id} value={l.id}>{t(l.name)}（{t(l.description)}）</option>)}
               </select>
             </div>
             <div className="field-row field-row--even">
