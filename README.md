@@ -30,6 +30,7 @@ Demo 模式的資料存在瀏覽器 localStorage。登入頁可一鍵選擇示�
 | 王小明 `helper@demo.tw` | 示範 Helper |
 | 林小華 `buyer@demo.tw`、陳小美 `buyer2@demo.tw` | 示範 Buyer |
 | 系統管理者 `admin@demo.tw` | 處理異常訂單、管理店家 |
+| 首次登入的同學 `new@demo.tw` | 展示首次登入的「完成個人資料」頁（重設 Demo 資料後可再次展示） |
 
 開**兩個瀏覽器視窗**分別登入 Helper 與 Buyer，就能模擬兩台手機的完整流程。Helper 管理頁的「Demo：模擬時間經過」可快轉到收單截止或取餐逾時。帳號頁最下方可「重置 Demo 資料」。
 
@@ -37,7 +38,7 @@ Demo 模式的資料存在瀏覽器 localStorage。登入頁可一鍵選擇示�
 
 | 模組 | 功能 | 主要檔案 |
 |---|---|---|
-| 登入與帳號 | 政大 Google OAuth、後端學生功能存取限制、Session 恢復、登出、個人資料讀寫、Buyer／Helper 角色選擇。Demo 模式提供示範帳號。 | `src/features/auth/`、`src/features/account/` |
+| 登入與帳號 | 政大 Google OAuth、後端學生功能存取限制、Session 恢復、登出、首次登入填寫個人資料、個人資料讀寫、Buyer／Helper 角色選擇。Demo 模式提供示範帳號。 | `src/features/auth/`、`src/features/account/` |
 | Helper | 發起代買團、我的代買團、代買團管理（停止接單、開始購餐、餐點備妥、取消）、輸入取餐驗證碼 | `src/features/helper/` |
 | Buyer | 瀏覽與加入代買團、填寫餐點、截止前修改或取消、我的訂單 | `src/features/buyer/` |
 | 聊天室 | 每個代買團一個聊天室，狀態變更會發系統訊息 | `src/features/chat/ChatPage.jsx` |

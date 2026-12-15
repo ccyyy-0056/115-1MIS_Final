@@ -59,7 +59,7 @@ export function LoginPage() {
           {demoAccounts.map((account) => (
             <button key={account.id} type="button" className="button button--secondary" disabled={submitting}
               onClick={() => login(account.email, DEMO_PASSWORD)}>
-              {account.full_name}<small>{account.email}</small>
+              {account.label ? t(account.label) : account.full_name}<small>{account.email}</small>
             </button>
           ))}
         </div>

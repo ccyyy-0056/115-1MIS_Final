@@ -12,10 +12,12 @@ const TOKEN_KEY = 'campusbuy-demo-session-token'
 const LIVE_ORDER = ['JOINED', 'PURCHASING', 'READY', 'DISPUTED']
 
 export const demoAccounts = [
-  { id: 'demo-user-helper', email: 'helper@demo.tw', full_name: '王小明', department: '資訊管理學系', grade: '三年級' },
-  { id: 'demo-user-buyer', email: 'buyer@demo.tw', full_name: '林小華', department: '企業管理學系', grade: '二年級' },
-  { id: 'demo-user-buyer2', email: 'buyer2@demo.tw', full_name: '陳小美', department: '財務管理學系', grade: '四年級' },
-  { id: 'demo-user-admin', email: 'admin@demo.tw', full_name: '系統管理者', department: 'CampusBuy', grade: '—', admin: true },
+  { id: 'demo-user-helper', email: 'helper@demo.tw', full_name: '王小明', department: '資訊管理學系', grade: '大三' },
+  { id: 'demo-user-buyer', email: 'buyer@demo.tw', full_name: '林小華', department: '企業管理學系', grade: '大二' },
+  { id: 'demo-user-buyer2', email: 'buyer2@demo.tw', full_name: '陳小美', department: '財務管理學系', grade: '大四' },
+  { id: 'demo-user-admin', email: 'admin@demo.tw', full_name: '系統管理者', department: 'CampusBuy', grade: '其他', admin: true },
+  // 個人資料留空，用來展示首次登入的「完成個人資料」頁
+  { id: 'demo-user-new', email: 'new@demo.tw', label: '首次登入的同學', full_name: '', department: '', grade: '' },
 ]
 export const DEMO_PASSWORD = 'demo1234'
 
@@ -59,6 +61,19 @@ function normalizeDb(db) {
   return db
 }
 
+function addAccount(db, account) {
+  db.profiles[account.id] = {
+    id: account.id, full_name: account.full_name, department: account.department, grade: account.grade,
+    avatar: 'initial', created_at: iso(now()), updated_at: iso(now()),
+  }
+  db.wallets[account.id] = {
+    available: db.settings.initial_points, held: 0, helper_progress: 0,
+    daily_earned_hearts: 0, daily_earned_on: localDateKey(),
+  }
+  db.pointTx.push({ id: ++db.seq.tx, user_id: account.id, order_id: null, kind: 'INITIAL', delta_available: db.settings.initial_points, delta_held: 0, note: '帳號初始化愛心', created_at: iso(now()) })
+  if (account.admin) db.admins.push(account.id)
+}
+
 function freshDb() {
   const db = {
     settings: { ...defaultSettings },
@@ -66,18 +81,7 @@ function freshDb() {
     profiles: {}, wallets: {}, pointTx: [], helperContributions: [], runs: [], orders: [], items: [], verifications: {},
     participations: {}, messages: [], disputes: [], admins: [], seq: { msg: 0, tx: 0 },
   }
-  for (const account of demoAccounts) {
-    db.profiles[account.id] = {
-      id: account.id, full_name: account.full_name, department: account.department, grade: account.grade,
-      avatar: 'initial', created_at: iso(now()), updated_at: iso(now()),
-    }
-    db.wallets[account.id] = {
-      available: db.settings.initial_points, held: 0, helper_progress: 0,
-      daily_earned_hearts: 0, daily_earned_on: localDateKey(),
-    }
-    db.pointTx.push({ id: ++db.seq.tx, user_id: account.id, order_id: null, kind: 'INITIAL', delta_available: db.settings.initial_points, delta_held: 0, note: '帳號初始化愛心', created_at: iso(now()) })
-    if (account.admin) db.admins.push(account.id)
-  }
+  for (const account of demoAccounts) addAccount(db, account)
   return db
 }
 
@@ -89,6 +93,8 @@ function load() {
       db.restaurants ??= seedRestaurants.map((r) => ({ ...r, is_active: true }))
       // 舊版本機資料補上外文店名
       for (const r of db.restaurants) r.name_translations ??= seedRestaurants.find((s) => s.id === r.id)?.name_translations ?? {}
+      // 舊版本機資料補上後來新增的示範帳號
+      for (const account of demoAccounts) if (!db.profiles[account.id]) addAccount(db, account)
       return normalizeDb(db)
     }
   } catch { /* fall through */ }

@@ -9,23 +9,18 @@ import { Feedback, Loading } from '../../components/Feedback'
 import { useAuth } from '../auth/AuthProvider'
 import { restaurantName, translate as t } from '../../lib/i18n'
 import { accountFeatures } from './accountFeatures'
+import { ProfileFields } from './ProfileFields'
 import { useProfile } from './ProfileProvider'
+import { isProfileComplete, readProfileForm } from './profileRules'
 import { profileErrorMessage } from './profileService'
-
-const profileFields = [
-  { name: 'full_name', label: '姓名', maxLength: 60 },
-  { name: 'department', label: '系所', maxLength: 80 },
-  { name: 'grade', label: '年級', maxLength: 30 },
-]
 
 function ProfileForm({ profile, email, pending, onSave, onCancel }) {
   const [error, setError] = useState('')
 
   async function handleSubmit(event) {
     event.preventDefault()
-    const values = new FormData(event.currentTarget)
-    const fields = Object.fromEntries(profileFields.map(({ name }) => [name, values.get(name).trim()]))
-    if (Object.values(fields).some((value) => !value)) {
+    const fields = readProfileForm(event.currentTarget)
+    if (!isProfileComplete(fields)) {
       setError(t('請填寫姓名、系所及年級。'))
       return
     }
@@ -41,12 +36,7 @@ function ProfileForm({ profile, email, pending, onSave, onCancel }) {
   return (
     <form className="form-stack" onSubmit={handleSubmit} aria-busy={pending} noValidate>
       <Feedback>{error}</Feedback>
-      {profileFields.map(({ name, label, maxLength }) => (
-        <div key={name} className="field">
-          <label htmlFor={name}>{t(label)}</label>
-          <input id={name} name={name} defaultValue={profile[name]} maxLength={maxLength} required disabled={pending} />
-        </div>
-      ))}
+      <ProfileFields profile={profile} disabled={pending} />
       <div className="field">
         <label htmlFor="profile-email">{t('Email（唯讀）')}</label>
         <input id="profile-email" value={email} readOnly />
@@ -116,7 +106,7 @@ export default function AccountPage() {
             {profile && (
               <dl className="profile-details">
                 <div><dt>{t('系所')}</dt><dd>{profile.department || t('尚未設定')}</dd></div>
-                <div><dt>{t('年級')}</dt><dd>{profile.grade || t('尚未設定')}</dd></div>
+                <div><dt>{t('年級')}</dt><dd>{t(profile.grade || '尚未設定')}</dd></div>
               </dl>
             )}
           </>
