@@ -19,7 +19,7 @@ function DisputeCard({ dispute }) {
         <h3>{restaurantName(dispute.run.restaurant)}</h3>
         <span className="muted small">{formatDateTime(dispute.created_at)}</span>
       </div>
-      <p><strong>{t('回報者：')}</strong>{dispute.reporter_name}　<strong>{t('原因：')}</strong>{t(dispute.reason)}</p>
+      <p><strong>{t('回報者：')}</strong>{dispute.reporter_name === '系統' ? t('系統') : dispute.reporter_name}　<strong>{t('原因：')}</strong>{t(dispute.reason)}</p>
       <p className="muted small">Buyer {dispute.order.buyer.name}・Helper {dispute.run.helper.name}・{itemsSummary(dispute.order.items)}</p>
       <Feedback>{error}</Feedback>
       <div className="button-row button-row--start">

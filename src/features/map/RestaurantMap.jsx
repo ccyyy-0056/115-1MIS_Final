@@ -78,7 +78,7 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
         {draftLocation && Number.isFinite(draftLocation.lat) && Number.isFinite(draftLocation.lng) && (
           <CircleMarker center={[draftLocation.lat, draftLocation.lng]} radius={14}
             interactive={false} pathOptions={{ color: '#174c3c', weight: 3, fillColor: '#34846b', fillOpacity: 0.8 }}>
-            <Tooltip permanent direction="top">待儲存的店家位置</Tooltip>
+            <Tooltip permanent direction="top">{t('待儲存的店家位置')}</Tooltip>
           </CircleMarker>
         )}
         <FlyTo target={selected} />
