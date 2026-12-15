@@ -4,6 +4,7 @@ import { Feedback } from '../../components/Feedback'
 import { DEMO_PASSWORD, demoAccounts } from '../../services/api/demoBackend'
 import { translate as t } from '../../lib/i18n'
 import { SIGNED_OUT_REASON_KEY, useAuth } from './AuthProvider'
+import { LoginHero } from './LoginHero'
 import { loginErrorMessage } from './authMessages'
 import { PasswordField } from './PasswordField'
 
@@ -52,6 +53,7 @@ export function LoginPage() {
     <>
       <h1>{t('登入 CampusBuy')}</h1>
       <p className="page-lead">{t('請使用專案管理者提供的測試帳號登入。')}</p>
+      <LoginHero />
       <Feedback>{replaced && '此帳號已在其他裝置登入，這台裝置已自動登出。'}</Feedback>
       <div className="demo-login">
         <p><strong>{t('本機 Demo 模式')}</strong>{t('：資料只存在這個瀏覽器。開兩個視窗各登入一個帳號，就能模擬兩台手機。')}</p>

@@ -1,6 +1,5 @@
 import { Outlet, useLocation } from 'react-router'
 import { Brand } from '../components/Brand'
-import { MobileStatus } from '../components/MobileStatus'
 import { languages, translate, useLanguage } from '../lib/i18n'
 
 export function AuthLayout() {
@@ -9,7 +8,6 @@ export function AuthLayout() {
 
   return (
     <div className="auth-shell">
-      <MobileStatus />
       <div className="auth-content">
         <header>
           <Brand />

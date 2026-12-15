@@ -1,4 +1,4 @@
-import { ClipboardList, Plus, ReceiptText } from 'lucide-react'
+import { ClipboardList, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { RoleHome } from '../../components/RoleHome'
 import { translate as t } from '../../lib/i18n'
@@ -29,6 +29,6 @@ export function HelperPage() {
   return (
     <RoleHome role="Helper 代買者" description="買自己的午餐時順路幫同學帶一份，每累計完成 3 筆代買訂單可獲得 1 顆愛心。"
       primary={status && primary}
-      features={[helperRunsFeature, { to: '/account/wallet', icon: ReceiptText, title: '愛心紀錄', description: '查看代買報酬與愛心異動。' }]} />
+      features={[helperRunsFeature]} />
   )
 }

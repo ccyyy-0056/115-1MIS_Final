@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router'
 import { Feedback, Loading } from '../../components/Feedback'
 import { translate as t } from '../../lib/i18n'
 import { SIGNED_OUT_REASON_KEY, useAuth } from './AuthProvider'
+import { LoginHero } from './LoginHero'
 
 const failedSignIn = '無法完成 Google 登入，請重新試一次。'
 const studentRequired = '請使用已由 Google 驗證的政大 Google Workspace 帳號（@g.nccu.edu.tw）。'
@@ -40,6 +41,7 @@ export function GoogleLoginPage() {
     <>
       <h1>{t('登入 CampusBuy')}</h1>
       <p className="page-lead">{t('請使用政大 Google Workspace 帳號登入。')}</p>
+      <LoginHero />
       <div className="form-stack" aria-busy={submitting}>
         <Feedback>{replaced && '此帳號已在其他裝置登入，這台裝置已自動登出。'}</Feedback>
         <Feedback>{configError || error}</Feedback>
