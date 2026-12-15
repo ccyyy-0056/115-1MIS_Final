@@ -1,7 +1,7 @@
 import { Clock, MapPin, UserRound, UsersRound } from 'lucide-react'
 import { formatTime, relativeMinutes } from '../lib/format'
 import { StatusBadge } from './StatusBadge'
-import { translate as t } from '../lib/i18n'
+import { restaurantName, translate as t } from '../lib/i18n'
 
 // 代買團摘要卡：Buyer 瀏覽列表、Helper 管理頁、歷史紀錄共用
 export function RunCard({ run, action, showStatus = true }) {
@@ -9,7 +9,7 @@ export function RunCard({ run, action, showStatus = true }) {
     <article className="run-card">
       <div className="run-card-head">
         <div>
-          <h3>{run.restaurant.name}</h3>
+          <h3>{restaurantName(run.restaurant)}</h3>
           <span className="muted small">{t(run.restaurant.category)}</span>
         </div>
         {showStatus && <StatusBadge status={run.status} />}

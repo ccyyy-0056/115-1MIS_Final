@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAction, useLiveQuery } from '../../components/useAsync'
 import { toLocalInput } from '../../lib/format'
-import { translate as t } from '../../lib/i18n'
+import { restaurantName, translate as t } from '../../lib/i18n'
 import { api } from '../../services/api'
 import { RestaurantMap } from '../map/RestaurantMap'
 import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
@@ -84,7 +84,7 @@ export function CreateRunPage() {
             <div className="sheet-head">
               <span className="tile-icon"><Store size={22} aria-hidden="true" /></span>
               <div>
-                <h2 id="sheet-title">{selected.name}</h2>
+                <h2 id="sheet-title">{restaurantName(selected)}</h2>
                 <p className="muted small">{selected.address}</p>
                 <p className="muted small">{[t(selected.category), selected.description].filter(Boolean).join('・')}</p>
               </div>

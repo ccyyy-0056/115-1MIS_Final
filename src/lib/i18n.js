@@ -385,6 +385,7 @@ const translations = {
     '綜院北棟一樓': "North Wing, 1F",
     '四維堂': "Siwei Hall",
     '四維堂前廣場': "Plaza in front of Siwei Hall",
+    '此帳號已在其他裝置登入，這台裝置已自動登出。': "This account signed in on another device, so you’ve been signed out here.",
   },
   ko: {
     '登入 CampusBuy': 'CampusBuy 로그인',
@@ -754,6 +755,7 @@ const translations = {
     '綜院北棟一樓': "종합원관 북관 1층",
     '四維堂': "사유당",
     '四維堂前廣場': "사유당 앞 광장",
+    '此帳號已在其他裝置登入，這台裝置已自動登出。': "이 계정이 다른 기기에서 로그인되어 이 기기에서는 자동으로 로그아웃되었습니다.",
   },
   ja: {
     '登入 CampusBuy': 'CampusBuyにログイン',
@@ -1123,6 +1125,7 @@ const translations = {
     '綜院北棟一樓': "総合院館北棟1階",
     '四維堂': "四維堂",
     '四維堂前廣場': "四維堂前の広場",
+    '此帳號已在其他裝置登入，這台裝置已自動登出。': "このアカウントが別の端末でログインしたため、この端末は自動的にログアウトしました。",
   },
 }
 
@@ -1197,4 +1200,11 @@ export function useLanguage() {
   const value = useContext(LanguageContext)
   if (!value) throw new Error('useLanguage must be used within LanguageProvider')
   return value
+}
+
+// 店名：非中文介面顯示「外文店名／中文店名」，沒有該語言店名時只顯示中文
+export function restaurantName(restaurant) {
+  if (!restaurant) return ''
+  const local = restaurant.name_translations?.[getStoredLanguage()]?.trim()
+  return local && local !== restaurant.name ? `${local}／${restaurant.name}` : restaurant.name
 }

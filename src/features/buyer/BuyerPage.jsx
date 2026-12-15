@@ -5,7 +5,7 @@ import { Feedback, Loading } from '../../components/Feedback'
 import { RoleHome } from '../../components/RoleHome'
 import { RunCard } from '../../components/RunCard'
 import { useLiveQuery } from '../../components/useAsync'
-import { translate as t } from '../../lib/i18n'
+import { restaurantName, translate as t } from '../../lib/i18n'
 import { api } from '../../services/api'
 import { useAuth } from '../auth/AuthProvider'
 import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
@@ -29,7 +29,7 @@ export function BuyerPage() {
   const [query, setQuery] = useState('')
   const p = status?.participation
   const { user } = useAuth()
-  const filtered = (runs ?? []).filter((r) => `${r.restaurant.name}${r.restaurant.category}${t(r.restaurant.category)}${r.pickup_location.name}${t(r.pickup_location.name)}${r.helper.name}`.includes(query.trim()))
+  const filtered = (runs ?? []).filter((r) => `${restaurantName(r.restaurant)}${r.restaurant.category}${t(r.restaurant.category)}${r.pickup_location.name}${t(r.pickup_location.name)}${r.helper.name}`.includes(query.trim()))
 
   // Helper 開團期間（尚未結案）：Buyer 頁只顯示提示與「管理我的團」連結
   if (p?.role === 'HELPER') {

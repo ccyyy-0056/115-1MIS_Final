@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAction, useLiveQuery } from '../../components/useAsync'
 import { formatDateTime, itemsSummary } from '../../lib/format'
-import { translate as t } from '../../lib/i18n'
+import { restaurantName, translate as t } from '../../lib/i18n'
 import { api, isDemoMode } from '../../services/api'
 
 function DisputeCard({ dispute }) {
@@ -16,7 +16,7 @@ function DisputeCard({ dispute }) {
   return (
     <article className="panel stack">
       <div className="run-card-head">
-        <h3>{dispute.run.restaurant.name}</h3>
+        <h3>{restaurantName(dispute.run.restaurant)}</h3>
         <span className="muted small">{formatDateTime(dispute.created_at)}</span>
       </div>
       <p><strong>{t('回報者：')}</strong>{dispute.reporter_name}　<strong>{t('原因：')}</strong>{t(dispute.reason)}</p>

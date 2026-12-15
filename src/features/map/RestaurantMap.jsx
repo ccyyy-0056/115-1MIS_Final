@@ -2,7 +2,7 @@ import 'leaflet/dist/leaflet.css'
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, TileLayer, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
-import { translate as t } from '../../lib/i18n'
+import { restaurantName, translate as t } from '../../lib/i18n'
 import { NCCU_CENTER } from '../../services/api/seedData'
 
 // 組員 B：政大周邊餐廳地圖。橘色圓點＝可選餐廳；深色小點＝校內取餐地點。
@@ -31,7 +31,7 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
   const matches = useMemo(() => {
     const q = query.trim()
     if (!q) return []
-    return restaurants.filter((r) => `${r.name}${r.category}${t(r.category)}${r.description}${r.address}`.includes(q)).slice(0, 6)
+    return restaurants.filter((r) => `${restaurantName(r)}${r.category}${t(r.category)}${r.description}${r.address}`.includes(q)).slice(0, 6)
   }, [query, restaurants])
 
   return (
@@ -45,7 +45,7 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
             {matches.map((r) => (
               <li key={r.id}>
                 <button type="button" onClick={() => { onSelect(r); setQuery('') }}>
-                  <strong>{r.name}</strong><span className="muted">{r.address}</span>
+                  <strong>{restaurantName(r)}</strong><span className="muted">{r.address}</span>
                 </button>
               </li>
             ))}
@@ -69,7 +69,7 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
               pathOptions={{ color: '#fff', weight: 3, fillColor: active ? '#9b2b08' : '#e8692c', fillOpacity: 1 }}
               eventHandlers={{ click: () => onSelect(r) }}>
               <Tooltip direction="top" offset={[0, -8]} permanent={active}>
-                <strong>{r.name}</strong><br />{r.address}
+                <strong>{restaurantName(r)}</strong><br />{r.address}
               </Tooltip>
             </CircleMarker>
           )

@@ -8,6 +8,7 @@ import { restaurantFields } from './restaurantFields'
 
 const DB_KEY = 'campusbuy-demo-db-v1'
 const SESSION_KEY = 'campusbuy-demo-session'
+const TOKEN_KEY = 'campusbuy-demo-session-token'
 const LIVE_ORDER = ['JOINED', 'PURCHASING', 'READY', 'DISPUTED']
 
 export const demoAccounts = [
@@ -86,6 +87,8 @@ function load() {
     if (raw) {
       const db = JSON.parse(raw)
       db.restaurants ??= seedRestaurants.map((r) => ({ ...r, is_active: true }))
+      // 舊版本機資料補上外文店名
+      for (const r of db.restaurants) r.name_translations ??= seedRestaurants.find((s) => s.id === r.id)?.name_translations ?? {}
       return normalizeDb(db)
     }
   } catch { /* fall through */ }
@@ -114,6 +117,9 @@ async function call(fn, detail) {
 function currentUserId() {
   const id = sessionStorage.getItem(SESSION_KEY)
   if (!id) throw new ApiError('NOT_AUTHENTICATED')
+  // 單一裝置登入：同帳號在別的分頁登入後，這個分頁的操作會被拒絕
+  const latest = load().sessions?.[id]
+  if (latest && latest !== sessionStorage.getItem(TOKEN_KEY)) throw new ApiError('SESSION_REPLACED')
   return id
 }
 const fail = (code) => { throw new ApiError(code) }
@@ -313,14 +319,25 @@ export const demoBackend = {
       await delay()
       const account = demoAccounts.find((a) => a.email === email.trim().toLowerCase())
       if (!account || password !== DEMO_PASSWORD) return { error: { code: 'invalid_credentials' } }
+      const token = uuid()
+      tx((db) => { db.sessions = { ...db.sessions, [account.id]: token } }, { type: 'session' })
       sessionStorage.setItem(SESSION_KEY, account.id)
+      sessionStorage.setItem(TOKEN_KEY, token)
       notify({ type: 'auth' })
       return { error: null }
     },
     async signOut() {
       sessionStorage.removeItem(SESSION_KEY)
+      sessionStorage.removeItem(TOKEN_KEY)
       notify({ type: 'auth' })
       return { error: null }
+    },
+    watchSession() {
+      const check = () => { try { currentUserId() } catch { /* ApiError 會通知 AuthProvider */ } }
+      const handler = (detail) => { if (detail?.type === 'session') check() }
+      listeners.add(handler)
+      check()
+      return () => listeners.delete(handler)
     },
   },
 
@@ -365,6 +382,7 @@ export const demoBackend = {
       participation: p ? {
         ...p, run_status: run.status, order_status: db.orders.find((o) => o.id === p.order_id)?.status ?? null,
         restaurant_name: restaurantOf(run.restaurant_id).name,
+        restaurant_name_translations: restaurantOf(run.restaurant_id).name_translations ?? {},
       } : null,
       is_admin: db.admins.includes(uid),
       settings: db.settings,

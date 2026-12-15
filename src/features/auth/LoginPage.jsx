@@ -4,7 +4,7 @@ import { Feedback } from '../../components/Feedback'
 import { isDemoMode } from '../../services/api'
 import { DEMO_PASSWORD, demoAccounts } from '../../services/api/demoBackend'
 import { translate as t } from '../../lib/i18n'
-import { useAuth } from './AuthProvider'
+import { SIGNED_OUT_REASON_KEY, useAuth } from './AuthProvider'
 import { loginErrorMessage } from './authMessages'
 import { PasswordField } from './PasswordField'
 
@@ -12,6 +12,11 @@ export function LoginPage() {
   const { signIn, configError } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [replaced] = useState(() => {
+    const reason = sessionStorage.getItem(SIGNED_OUT_REASON_KEY)
+    sessionStorage.removeItem(SIGNED_OUT_REASON_KEY)
+    return reason === 'SESSION_REPLACED'
+  })
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -48,6 +53,7 @@ export function LoginPage() {
     <>
       <h1>{t('登入 CampusBuy')}</h1>
       <p className="page-lead">{t('請使用專案管理者提供的測試帳號登入。')}</p>
+      <Feedback>{replaced && '此帳號已在其他裝置登入，這台裝置已自動登出。'}</Feedback>
       {isDemoMode && (
         <div className="demo-login">
           <p><strong>{t('本機 Demo 模式')}</strong>{t('：資料只存在這個瀏覽器。開兩個視窗各登入一個帳號，就能模擬兩台手機。')}</p>

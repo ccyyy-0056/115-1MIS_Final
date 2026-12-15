@@ -4,7 +4,7 @@ import { Feedback, Loading } from '../../components/Feedback'
 import { StatusBadge } from '../../components/StatusBadge'
 import { useLiveQuery } from '../../components/useAsync'
 import { formatDateTime, itemsSummary } from '../../lib/format'
-import { translate as t } from '../../lib/i18n'
+import { restaurantName, translate as t } from '../../lib/i18n'
 import { api } from '../../services/api'
 
 export function BuyerOrdersPage() {
@@ -20,7 +20,7 @@ export function BuyerOrdersPage() {
         {data?.as_buyer.map((order) => (
           <Link key={order.id} to={`/buyer/runs/${order.run_id}`} className="panel history-row">
             <div className="run-card-head">
-              <h3>{order.run.restaurant.name}</h3>
+              <h3>{restaurantName(order.run.restaurant)}</h3>
               <StatusBadge status={order.status} kind="order" />
             </div>
             <span>{itemsSummary(order.items)}</span>

@@ -1,6 +1,7 @@
 // 後端（SQL RPC 與 Demo 後端）共用的錯誤代碼 → 中文訊息
 const messages = {
   NOT_AUTHENTICATED: '登入狀態已失效，請重新登入。',
+  SESSION_REPLACED: '此帳號已在其他裝置登入，這台裝置已自動登出。',
   ALREADY_PARTICIPATING: '你目前已有進行中的代買活動，結案後才能再開團或加入。',
   RESTAURANT_NOT_FOUND: '找不到這間餐廳，請重新從地圖選擇。',
   RESTAURANT_INVALID: '請填寫店名、完整地址，並在地圖上選擇有效位置。',
@@ -46,8 +47,14 @@ export class ApiError extends Error {
     super(messages[code] ?? '操作失敗，請稍後再試。')
     this.code = code
     this.detail = detail
+    // 帳號在其他裝置登入：通知 AuthProvider 登出這台裝置
+    if (code === 'SESSION_REPLACED' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SESSION_REPLACED_EVENT))
+    }
   }
 }
+
+export const SESSION_REPLACED_EVENT = 'campusbuy:session-replaced'
 
 export function toApiError(error) {
   if (error instanceof ApiError) return error
