@@ -1,24 +1,17 @@
 import { Outlet, useLocation } from 'react-router'
 import { Brand } from '../components/Brand'
-import { languages, translate, useLanguage } from '../lib/i18n'
+import { LanguagePicker } from '../components/LanguagePicker'
+import { translate } from '../lib/i18n'
 
 export function AuthLayout() {
   const { pathname } = useLocation()
-  const { language, setLanguage } = useLanguage()
 
   return (
     <div className="auth-shell">
       <div className="auth-content">
         <header>
           <Brand />
-          {pathname === '/login' && (
-            <label className="language-picker">
-              <span className="sr-only">{translate('語言')}</span>
-              <select aria-label={translate('語言')} value={language} onChange={(event) => setLanguage(event.target.value)}>
-                {languages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-              </select>
-            </label>
-          )}
+          {pathname === '/login' && <LanguagePicker />}
         </header>
         <main className="auth-main" id="main-content"><Outlet /></main>
       </div>
