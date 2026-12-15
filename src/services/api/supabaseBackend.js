@@ -22,25 +22,61 @@ async function expireIfDue() {
   await supabase.rpc('expire_runs').then(() => {}, () => {})
 }
 
+// 登入後把這台裝置登記為該帳號唯一有效的登入，其他裝置會被登出
+let pendingClaim = null
+async function signInAndClaim(email, password) {
+  const result = await supabase.auth.signInWithPassword({ email, password })
+  if (result.error) return result
+  const { error } = await supabase.rpc('claim_session', { p_device: navigator.userAgent.slice(0, 120) })
+  // 資料庫尚未套用單一裝置 migration 時（找不到函式）仍允許登入
+  if (error && error.code !== 'PGRST202' && error.code !== '42883') {
+    await supabase.auth.signOut({ scope: 'local' })
+    return { data: null, error }
+  }
+  return result
+}
+
 export const supabaseBackend = {
   mode: 'supabase',
 
   auth: {
     onChange(callback) {
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => callback(session?.user ?? null))
+      // 不可在這個 callback 內 await Supabase 呼叫（會卡住 auth lock），所以用 then 延後通知
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        (pendingClaim ?? Promise.resolve()).then(() => callback(session?.user ?? null))
+      })
       return () => subscription.unsubscribe()
     },
-    signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
+    signIn(email, password) {
+      pendingClaim = signInAndClaim(email, password)
+      return pendingClaim.finally(() => { pendingClaim = null })
+    },
     signOut: () => supabase.auth.signOut({ scope: 'local' }),
+    // 單一裝置登入：其他裝置登入時（Realtime）、回到前景時、每分鐘檢查一次
+    watchSession(userId) {
+      const check = () => { supabase.rpc('check_session').then(({ error }) => { if (error) toApiError(error) }) }
+      const channel = supabase.channel(`session-${userId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_sessions', filter: `user_id=eq.${userId}` }, check)
+        .subscribe()
+      const onVisible = () => { if (document.visibilityState === 'visible') check() }
+      document.addEventListener('visibilitychange', onVisible)
+      const timer = setInterval(onVisible, 60_000)
+      return () => {
+        supabase.removeChannel(channel)
+        document.removeEventListener('visibilitychange', onVisible)
+        clearInterval(timer)
+      }
+    },
   },
 
-  listRestaurants: () => select(supabase.from('restaurants').select('id, name, category, address, description, lat, lng').order('name')),
+  listRestaurants: () => select(supabase.from('restaurants').select('id, name, name_translations, category, address, description, lat, lng').order('name')),
   listManagedRestaurants: () => rpc('admin_list_restaurants'),
   saveRestaurant: (input) => {
     const f = restaurantFields(input)
     return rpc('admin_save_restaurant', {
       p_id: input.id ?? null, p_name: f.name, p_address: f.address,
       p_lat: f.lat, p_lng: f.lng, p_category: f.category, p_description: f.description,
+      p_name_translations: f.name_translations,
     })
   },
   setRestaurantActive: (id, active) => rpc('admin_set_restaurant_active', { p_id: id, p_active: active }),
