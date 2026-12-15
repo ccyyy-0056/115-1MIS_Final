@@ -5,6 +5,7 @@ import { ProfileProvider } from '../features/account/ProfileProvider'
 import { NotificationSettingsPage } from '../features/account/NotificationSettingsPage'
 import { useAuth } from '../features/auth/AuthProvider'
 import { DemoRegistrationPage } from '../features/auth/DemoRegistrationPage'
+import { GoogleCallbackPage, GoogleLoginPage } from '../features/auth/GoogleLoginPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RoleSelectionPage } from '../features/auth/RoleSelectionPage'
 import { BuyerOrdersPage } from '../features/buyer/BuyerOrdersPage'
@@ -23,6 +24,7 @@ import { StatusProvider } from '../features/status/StatusProvider'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout'
 import { translate as t } from '../lib/i18n'
+import { isDemoMode } from '../services/api'
 
 const AccountPage = lazy(() => import('../features/account/AccountPage'))
 
@@ -52,10 +54,13 @@ export function AppRoutes() {
 
   return (
     <Routes>
+      {!isDemoMode && <Route element={<AuthLayout />}>
+        <Route path="/auth/callback" element={<GoogleCallbackPage />} />
+      </Route>}
       <Route element={<GuestOnly />}>
         <Route element={<AuthLayout />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<DemoRegistrationPage />} />
+          <Route path="/login" element={isDemoMode ? <LoginPage /> : <GoogleLoginPage />} />
+          {isDemoMode && <Route path="/register" element={<DemoRegistrationPage />} />}
         </Route>
       </Route>
       <Route element={<RequireAuth />}>

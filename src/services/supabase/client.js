@@ -16,7 +16,7 @@ function configureSupabase() {
       throw new Error('Invalid Supabase configuration')
     }
 
-    return { client: createClient(url, key, { auth: { detectSessionInUrl: false } }) }
+    return { client: createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: false } }) }
   } catch {
     return { error: 'Supabase 設定格式有誤。請檢查 HTTPS Project URL 與 sb_publishable_ 開頭的 Publishable Key。' }
   }

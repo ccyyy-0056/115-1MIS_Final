@@ -9,6 +9,8 @@ CampusBuy 是國立政治大學的校園午餐代買平台（MIS 期末專案）
 
 ## 快速看 Demo（不需要 Supabase）
 
+Google OAuth 設定期間，組員可以用本機 Demo 繼續開發 Buyer、Helper 和管理功能。啟動 Demo 無須建立 `.env.local`。
+
 ```sh
 npm install
 npm run demo
@@ -35,7 +37,7 @@ Demo 模式的資料存在瀏覽器 localStorage。登入頁可一鍵選擇示�
 
 | 模組 | 功能 | 主要檔案 |
 |---|---|---|
-| 登入與帳號 | Email／密碼登入、Session 恢復、登出、個人資料讀寫、Buyer／Helper 角色選擇。註冊頁僅供展示，不會建立帳號。 | `src/features/auth/`、`src/features/account/` |
+| 登入與帳號 | 政大 Google OAuth、後端學生功能存取限制、Session 恢復、登出、個人資料讀寫、Buyer／Helper 角色選擇。Demo 模式提供示範帳號。 | `src/features/auth/`、`src/features/account/` |
 | Helper | 發起代買團、我的代買團、代買團管理（停止接單、開始購餐、餐點備妥、取消）、輸入取餐驗證碼 | `src/features/helper/` |
 | Buyer | 瀏覽與加入代買團、填寫餐點、截止前修改或取消、我的訂單 | `src/features/buyer/` |
 | 聊天室 | 每個代買團一個聊天室，狀態變更會發系統訊息 | `src/features/chat/ChatPage.jsx` |
@@ -97,7 +99,7 @@ React 19 和 Vite 8 負責前端，React Router 負責頁面切換。後端使�
 
    Git 會忽略 `.env.local`。前端只使用 Publishable Key；Secret Key、Service Role Key、資料庫密碼及測試帳號密碼都不要放進專案。
 3. 執行 `npm start`（等同 `npm install` 後 `npm run dev -- --open`），或分開執行 `npm ci` 和 `npm run dev`。預設網址為 [http://localhost:5173](http://localhost:5173)，停止時在終端機按 Ctrl+C。注意：雙擊啟動器進入的是 Demo 模式，不會連到 Supabase。
-4. 用管理者建立的 CampusBuy 測試 Email 和密碼登入。
+4. 完成下方 Google OAuth 設定，再用政大 Google Workspace 帳號登入。
 
 正式建置及本機預覽：
 
@@ -121,17 +123,13 @@ npm run preview
 | 5 | `20261210000400_admin_restaurants.sql` | 管理者新增／編輯／啟停用店家的 RPC、權限及 Realtime |
 | 6 | `20261213000100_add_helper_heart_rewards.sql` | Helper 愛心報酬（每完成 3 筆獲得 1 顆），更新結算與驗證 RPC |
 | 7 | `20261213000200_remove_helper_buyer_cooldown.sql` | 移除早期版本留下的同一 Helper／Buyer 報酬冷卻限制，並重建報酬 RPC；全新專案照樣執行即可 |
+| 8 | `20261215000100_restaurant_names_single_session.sql` | 店家多語名稱與單一裝置登入登記 |
+| 9 | `20261215000200_require_nccu_signup_email.sql` | 限制新註冊帳號使用 `@g.nccu.edu.tw` 的 Auth Hook |
+| 10 | `20261215000300_require_nccu_google_oauth.sql` | Google ID Token 資格驗證、個人資料建立限制、RLS 與 RPC 存取限制 |
 
 已套用過前面幾份的專案，只要從尚未執行的那份接著跑。已套用的 migration 保留作為版本紀錄，不要修改；結構變更請新增時間戳 migration。
 
-執行第 1 份前，先在 **Database → Table Editor** 確認 `public` schema 還沒有 `profiles`，遇到同名表會中止交易。執行後在 SQL Editor 檢查每個 Auth 帳號都有個人資料，預期回傳 `0`：
-
-```sql
-select count(*) as users_missing_profiles
-from auth.users as u
-left join public.profiles as p on p.id = u.id
-where p.id is null;
-```
+第一次執行第 1 份前，先在 **Database → Table Editor** 確認 `public` schema 還沒有 `profiles`，遇到同名表會中止交易。套用第 10 份後，新使用者完成 Google OAuth 並登記工作階段時，才會建立個人資料和初始化愛心。
 
 ### 3. 排程與管理者
 
@@ -147,18 +145,24 @@ select cron.schedule('campusbuy-expire-runs', '* * * * *', 'select public.expire
 insert into public.app_admins (user_id) values ('<管理者的 auth user id>');
 ```
 
-### 4. 限制註冊並建立組員帳號
+### 4. 啟用政大 Google OAuth
 
-1. 在 **Authentication → Sign In / Providers** 關閉 **Allow new users to sign up**，讓 **Email** provider 維持啟用。
-2. 在 **Authentication → Users → Add user → Create new user** 輸入組員 Email 和測試密碼，勾選 **Auto Confirm User**。
-3. 為每位組員建立帳號，透過團隊的私密管道交付密碼。
+1. 在 **SQL Editor** 套用第 10 份 [Google OAuth migration](supabase/migrations/20261215000300_require_nccu_google_oauth.sql)。已套用第 9 份的專案從這裡開始。在 **Authentication → Hooks** 確認 **Before User Created** 已啟用，類型為 **Postgres Function**，指向 `public.campusbuy_require_nccu_signup_email`。第 10 份會更新這個既有函式。 [Supabase Auth Hook 文件](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
+2. 在 **Google Auth Platform → Audience** 設定測試對象。如果使用 **External / Testing**，將要登入的政大信箱加入 **Test users**。在 **Data Access** 使用 `openid`、`email` 和 `profile` 的基本登入權限。 [Google Auth Platform](https://console.cloud.google.com/auth/overview) · [Supabase Google 登入文件](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+3. 在 **Google Auth Platform → Clients** 建立 **Web application**。將本機網站來源 `http://localhost:5173` 加到 **Authorized JavaScript origins**。在 **Authorized redirect URIs** 加入 Supabase **Google provider** 頁面顯示的 Callback URL，格式為 `https://<project-ref>.supabase.co/auth/v1/callback`。
+4. 在 Supabase **Authentication → Sign In / Providers → Google** 啟用 Google，將 Google OAuth 的 **Client ID** 和 **Client Secret** 貼到 Dashboard。Google 是唯一啟用的登入 provider，請關閉 **Email**、**Phone** 和其他社群登入。也請關閉匿名登入與手動帳號連結，並開啟 **Allow new users to sign up** 讓合格帳號首次登入時能建立帳號。 [Supabase Auth 設定](https://supabase.com/docs/guides/auth/general-configuration)
+5. 在 Supabase **Authentication → URL Configuration** 將 `http://localhost:5173/auth/callback` 加入 **Redirect URLs**。如果 Vite 使用不同連接埠，兩邊的本機設定要一起更新。日後部署到 GitHub Pages 時，把 `https://<帳號>.github.io/<repo 名稱>/auth/callback` 也加入 Supabase 的 Redirect URLs，並在 Google 的 Authorized JavaScript origins 加上 `https://<帳號>.github.io`。 [Supabase Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 
-[Supabase Auth 設定說明](https://supabase.com/docs/guides/auth/general-configuration)
+第 10 份 migration 套用後，連到該 Supabase 專案的舊版密碼登入工作階段會失去學生功能存取權。若 GitHub Pages 仍在跑舊版，請用目前的本機版本測試 Google 登入。
+
+Google OAuth 由 Supabase 驗證 Google ID Token。資料庫從 Auth 維護的 `auth.identities.identity_data` 檢查 `email_verified` 為布林值 `true`、信箱網域完整符合 `g.nccu.edu.tw`，以及從 Google ID Token 保存到 `custom_claims.hd` 的值恰為 `g.nccu.edu.tw`。登入提示中的 `hd` 只用來協助選擇帳號。個人資料和初始愛心由通過驗證的 Google 工作階段建立。RLS 保護資料表與 Realtime 讀取，交易 RPC 也會驗證工作階段。 [Google ID Token 驗證](https://developers.google.com/identity/openid-connect/openid-connect#validatinganidtoken)
+
+既有資料會保留。舊測試帳號必須以同一個合格政大信箱的 Google 帳號登入，才能繼續使用原有資料。原管理者若使用其他網域，請依第 3 節為合格政大帳號的 Auth user ID 設定管理者權限。
 
 ### 5. 驗證連線
 
 1. 開啟登入頁，確認沒有 `.env.local` 設定提示。
-2. 用測試帳號登入，確認進入角色選擇；用錯誤密碼再試一次，確認出現錯誤提示。
+2. 用政大 Google Workspace 帳號登入，確認進入角色選擇，且首次登入後有個人資料與初始愛心。用一般 Gmail 再試一次，確認登入遭拒且沒有建立個人資料。Google 測試模式下，兩個測試信箱都應先加入 Test users。
 3. 在帳號頁編輯並儲存姓名、系所、年級，重新整理後確認資料保留。
 4. 用兩個瀏覽器分別登入兩個帳號，一個開團、一個加入，確認聊天室、訂單狀態與愛心紀錄同步更新。
 
@@ -202,7 +206,6 @@ Demo 的店家變更存在瀏覽器 localStorage，重置 Demo 會恢復初始�
 ## 尚未完成
 
 - 通知設定只保存偏好，尚未串接推播服務。
-- 註冊頁僅供展示；正式模式的帳號由管理者在 Supabase 建立。
 - 不處理真實金流，交易信用只以愛心表示。
 
 ## 團隊協作
