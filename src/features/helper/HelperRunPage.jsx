@@ -92,7 +92,7 @@ export function HelperRunPage() {
         {!ended && (
           <div className="button-row button-row--start">
             {run.status === 'OPEN' && <button className="button button--secondary" disabled={action.pending} onClick={act(() => api.closeRun(run.id), t('停止接單後不會重新開放，確定嗎？'))}><Square size={17} aria-hidden="true" />{t('提早停止接單')}</button>}
-            {['OPEN', 'CLOSED'].includes(run.status) && <button className="button button--primary" disabled={action.pending || joined.length === 0} onClick={act(() => api.startPurchasing(run.id), t('開始購餐後將停止接單，訂單內容會鎖定。確定嗎？'))}><ShoppingCart size={18} aria-hidden="true" />{t('開始購餐')}</button>}
+            {['OPEN', 'CLOSED'].includes(run.status) && joined.length > 0 && <button className="button button--primary" disabled={action.pending} onClick={act(() => api.startPurchasing(run.id), t('開始購餐後將停止接單，訂單內容會鎖定。確定嗎？'))}><ShoppingCart size={18} aria-hidden="true" />{t('開始購餐')}</button>}
             {run.status === 'PURCHASING' && <button className="button button--primary" disabled={action.pending} onClick={act(() => api.markReady(run.id))}><CheckCheck size={18} aria-hidden="true" />{t('餐點已買好，通知取餐')}</button>}
             {['OPEN', 'CLOSED'].includes(run.status) && <button className="button button--danger" disabled={action.pending} onClick={act(() => api.cancelRun(run.id), t('取消整團會退回所有 Buyer 的預扣愛心，確定嗎？'))}><Ban size={17} aria-hidden="true" />{t('取消代買團')}</button>}
           </div>
