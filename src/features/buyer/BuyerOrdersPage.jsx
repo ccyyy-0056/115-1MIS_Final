@@ -24,7 +24,7 @@ export function BuyerOrdersPage() {
               <StatusBadge status={order.status} kind="order" />
             </div>
             <span>{itemsSummary(order.items)}</span>
-            <span className="muted small">Helper {order.run.helper.name}・{order.run.pickup_location.name}・{formatDateTime(order.created_at)}</span>
+            <span className="muted small">Helper {order.run.helper.name}・{t(order.run.pickup_location.name)}・{formatDateTime(order.created_at)}</span>
           </Link>
         ))}
       </div>

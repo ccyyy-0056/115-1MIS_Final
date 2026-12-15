@@ -691,3 +691,8 @@ html, body, #root { min-height: 100%; }
     grid-template-columns: 1fr;
   }
 }
+
+/* Buyer 頁：Helper 開團期間 */
+.helper-busy { display: grid; gap: .5rem; justify-items: start; }
+.helper-busy p { font-weight: 700; }
+.helper-busy a { font-weight: 750; text-decoration: underline; text-underline-offset: .22em; }

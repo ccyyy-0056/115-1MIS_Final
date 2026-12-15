@@ -94,7 +94,7 @@ export function CreateRunPage() {
             <div className="field">
               <label htmlFor="pickup_location_id">{t('取餐地點')}</label>
               <select id="pickup_location_id" name="pickup_location_id" defaultValue={base.pickup_location?.id ?? locations[0]?.id} required>
-                {locations.map((l) => <option key={l.id} value={l.id}>{l.name}（{l.description}）</option>)}
+                {locations.map((l) => <option key={l.id} value={l.id}>{t(l.name)}（{t(l.description)}）</option>)}
               </select>
             </div>
             <div className="field-row field-row--even">

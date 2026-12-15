@@ -58,7 +58,7 @@ export function RestaurantMap({ restaurants, pickupLocations = [], selectedId, o
         {pickupLocations.map((l) => (
           <CircleMarker key={l.id} center={[l.lat, l.lng]} radius={5}
             pathOptions={{ color: '#fff', weight: 2, fillColor: '#5b4a3e', fillOpacity: 1 }}>
-            <Tooltip direction="top" offset={[0, -4]}>{t('取餐點：{name}', { name: l.name })}</Tooltip>
+            <Tooltip direction="top" offset={[0, -4]}>{t('取餐點：{name}', { name: t(l.name) })}</Tooltip>
           </CircleMarker>
         ))}
         {restaurants.map((r) => {
