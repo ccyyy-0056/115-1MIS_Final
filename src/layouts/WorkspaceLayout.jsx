@@ -1,6 +1,7 @@
 import { BriefcaseBusiness, Heart, ShoppingBag, UserRound } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Brand } from '../components/Brand'
+import { LanguagePicker } from '../components/LanguagePicker'
 import { MobileStatus } from '../components/MobileStatus'
 import { useMyStatus } from '../features/status/StatusProvider'
 import { translate as t } from '../lib/i18n'
@@ -17,6 +18,7 @@ export function WorkspaceLayout() {
   const { status } = useMyStatus()
   const isHelperHome = pathname.replace(/\/$/, '') === '/helper'
   const isRoleHome = isHelperHome || pathname.replace(/\/$/, '') === '/buyer'
+  const isAccountHome = pathname.replace(/\/$/, '') === '/account'
   const hearts = status?.wallet?.hearts ?? status?.wallet?.available
   const helperProgress = status?.wallet?.helper_progress ?? 0
 
@@ -35,6 +37,7 @@ export function WorkspaceLayout() {
                   <span className="header-balance" aria-label={t('目前餘額 {hearts}', { hearts })}><Heart size={21} fill="currentColor" aria-hidden="true" /><strong>{hearts}</strong></span>
                 </>
               )
+              : isAccountHome ? <LanguagePicker />
               : isDemoMode ? <span className="campus"><span className="demo-tag">{t('本機 Demo')}</span></span> : <span className="campus">{t('政大午餐代買')}</span>}
           </div>
         </div>
