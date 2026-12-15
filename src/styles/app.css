@@ -436,6 +436,9 @@ html, body, #root { min-height: 100%; }
   border-color: #edf1ef;
 }
 
+/* 模擬狀態列只在電腦的手機外框內顯示；真的手機（含橫放）用系統自己的狀態列 */
+.mobile-status { display: none; }
+
 @media (min-width: 49rem) {
   body {
     min-height: 100svh;
@@ -552,6 +555,13 @@ html, body, #root { min-height: 100%; }
 
 }
 
+@media (min-width: 49rem) and (hover: none) and (pointer: coarse) {
+  .mobile-status { display: none; }
+  .auth-shell { min-height: 100%; }
+  .auth-content > header { padding-top: 1rem; }
+  .workspace-header { top: 0; }
+}
+
 .home-status {
   display: grid;
   justify-items: start;
@@ -597,34 +607,12 @@ html, body, #root { min-height: 100%; }
   .auth-content > header {
     display: flex;
     justify-content: space-between;
-    padding-top: .45rem;
+    padding-top: 1rem;
   }
 
   .auth-main {
     max-width: 29rem;
     margin-top: 1.15rem;
-  }
-
-  .mobile-status {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 35px;
-    padding: 7px 16px 0;
-    color: #203132;
-    background: var(--paper);
-    font-size: .78rem;
-    font-weight: 800;
-  }
-
-  .mobile-status-icons {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .auth-shell .mobile-status {
-    height: 35px;
   }
 
   .auth-content > header .brand {
@@ -652,7 +640,7 @@ html, body, #root { min-height: 100%; }
 
   .workspace-header {
     position: sticky;
-    top: 35px;
+    top: 0;
     z-index: 4;
   }
 
