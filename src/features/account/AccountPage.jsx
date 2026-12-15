@@ -7,7 +7,7 @@ import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
 import { FeatureLink } from '../../components/FeatureLink'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAuth } from '../auth/AuthProvider'
-import { translate as t } from '../../lib/i18n'
+import { restaurantName, translate as t } from '../../lib/i18n'
 import { accountFeatures } from './accountFeatures'
 import { useProfile } from './ProfileProvider'
 import { profileErrorMessage } from './profileService'
@@ -129,7 +129,7 @@ export default function AccountPage() {
         <h2 id="trade-heading">{t('交易狀態')}</h2>
         {p ? (
           <p>
-            <strong>{t('進行中：')}</strong>{t(p.role === 'HELPER' ? '擔任 Helper' : '擔任 Buyer')}・{p.restaurant_name}　
+            <strong>{t('進行中：')}</strong>{t(p.role === 'HELPER' ? '擔任 Helper' : '擔任 Buyer')}・{restaurantName({ name: p.restaurant_name, name_translations: p.restaurant_name_translations })}　
             <Link to={p.role === 'HELPER' ? `/helper/runs/${p.run_id}` : `/buyer/runs/${p.run_id}`}>{t('查看')}</Link>
             <br /><span className="muted small">{t(participationBlockReason(status))}</span>
           </p>
