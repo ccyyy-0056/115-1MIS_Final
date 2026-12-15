@@ -1,6 +1,7 @@
 import { BriefcaseBusiness, Heart, ShoppingBag, UserRound } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Brand } from '../components/Brand'
+import { MobileStatus } from '../components/MobileStatus'
 import { useMyStatus } from '../features/status/StatusProvider'
 import { translate as t } from '../lib/i18n'
 import { isDemoMode } from '../services/api'
@@ -22,6 +23,7 @@ export function WorkspaceLayout() {
   return (
     <div className="workspace-shell">
       <a className="skip-link" href="#main-content">{t('前往主要內容')}</a>
+      <MobileStatus />
       <header className="workspace-header">
         <div className="workspace-header-inner">
           <Brand />

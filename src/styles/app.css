@@ -395,7 +395,17 @@ select, textarea { font: inherit; }
 
 html, body, #root { min-height: 100%; }
 
+.mobile-status {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  width: 100%;
+  flex: none;
+  background: var(--paper);
+}
 
+.mobile-status > span { font-size: .95rem; }
 
 .app-shell {
   min-height: 100svh;
@@ -433,6 +443,9 @@ html, body, #root { min-height: 100%; }
   border-color: #edf1ef;
 }
 
+/* 模擬狀態列只在電腦的手機外框內顯示；真的手機（含橫放）用系統自己的狀態列 */
+.mobile-status { display: none; }
+
 @media (min-width: 49rem) {
   body {
     min-height: 100svh;
@@ -465,11 +478,27 @@ html, body, #root { min-height: 100%; }
 
   .workspace-shell { height: 100%; }
 
+  .mobile-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 38px;
+    padding: 7px 20px 0;
+    color: #203132;
+    background: var(--paper);
+    font-size: .78rem;
+    font-weight: 800;
+  }
 
+  .mobile-status-icons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
 
   .auth-shell {
     display: block;
-    min-height: 100%;
+    min-height: calc(100% - 38px);
   }
 
   .auth-visual {
@@ -503,7 +532,7 @@ html, body, #root { min-height: 100%; }
 
   .workspace-header {
     position: sticky;
-    top: 0;
+    top: 38px;
   }
 
   .workspace-main {
@@ -534,6 +563,7 @@ html, body, #root { min-height: 100%; }
 }
 
 @media (min-width: 49rem) and (hover: none) and (pointer: coarse) {
+  .mobile-status { display: none; }
   .auth-shell { min-height: 100%; }
   .auth-content > header { padding-top: 1rem; }
   .workspace-header { top: 0; }
