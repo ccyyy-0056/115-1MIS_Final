@@ -5,7 +5,7 @@ import { Feedback, Loading } from '../../components/Feedback'
 import { StatusBadge } from '../../components/StatusBadge'
 import { useAction, useLiveQuery } from '../../components/useAsync'
 import { formatTime } from '../../lib/format'
-import { translate as t } from '../../lib/i18n'
+import { restaurantName, translate as t } from '../../lib/i18n'
 import { api } from '../../services/api'
 import { useAuth } from '../auth/AuthProvider'
 
@@ -91,7 +91,7 @@ export function ChatPage() {
       <div className="chat-head">
         <Link to={back} className="back-link"><ArrowLeft size={18} aria-hidden="true" />{t('返回')}</Link>
         <div className="chat-title">
-          <h1>{run.restaurant.name}</h1>
+          <h1>{restaurantName(run.restaurant)}</h1>
           <StatusBadge status={run.status} />
         </div>
         <p className="muted small"><UsersRound size={14} aria-hidden="true" /> {members.map((m) => `${m.name}${m.role === 'HELPER' ? '（Helper）' : ''}`).join('、')}</p>
