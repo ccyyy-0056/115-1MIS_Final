@@ -1,3 +1,4 @@
+import { DialogProvider } from './components/Dialog'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { LanguageProvider, useLanguage } from './lib/i18n'
 import { AppRoutes } from './routes/AppRoutes'
@@ -7,9 +8,11 @@ function AppContent() {
 
   return (
     <div className="app-shell">
-      <AuthProvider>
-        <AppRoutes key={language} />
-      </AuthProvider>
+      <DialogProvider>
+        <AuthProvider>
+          <AppRoutes key={language} />
+        </AuthProvider>
+      </DialogProvider>
     </div>
   )
 }

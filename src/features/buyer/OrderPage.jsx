@@ -1,6 +1,7 @@
 import { ArrowLeft, Ban, KeyRound, MessageCircle, Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { useDialog } from '../../components/Dialog'
 import { Feedback, Loading } from '../../components/Feedback'
 import { RunCard } from '../../components/RunCard'
 import { StatusBadge } from '../../components/StatusBadge'
@@ -35,6 +36,7 @@ export function OrderPage() {
   const { data, error, loading } = useLiveQuery(() => api.getRunDetail(runId), [runId])
   const [editing, setEditing] = useState(false)
   const action = useAction()
+  const { confirm } = useDialog()
 
   if (loading) return <Loading>{t('讀取訂單中…')}</Loading>
   if (error) return <Feedback>{error}</Feedback>
@@ -49,8 +51,9 @@ export function OrderPage() {
     const ok = await action.run(() => api.updateOrder(order.id, items).then(() => true))
     if (ok) setEditing(false)
   }
-  function cancel() {
-    if (window.confirm(t('確定取消訂單嗎？預扣的 1 顆愛心會退回。'))) action.run(() => api.cancelOrder(order.id))
+  async function cancel() {
+    const ok = await confirm({ title: t('取消這筆訂單？'), message: t('預扣的 1 顆愛心會退回。'), confirmLabel: t('取消訂單'), cancelLabel: t('先保留'), tone: 'danger' })
+    if (ok) action.run(() => api.cancelOrder(order.id))
   }
 
   return (

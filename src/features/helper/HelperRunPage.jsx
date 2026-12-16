@@ -1,6 +1,7 @@
 import { ArrowLeft, Ban, CheckCheck, FastForward, MessageCircle, PackageCheck, Pencil, ShoppingCart, Square } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { useDialog } from '../../components/Dialog'
 import { Feedback, Loading } from '../../components/Feedback'
 import { RunCard } from '../../components/RunCard'
 import { StatusBadge } from '../../components/StatusBadge'
@@ -56,6 +57,7 @@ export function HelperRunPage() {
   const { runId } = useParams()
   const { data, error, loading } = useLiveQuery(() => api.getRunDetail(runId), [runId])
   const action = useAction()
+  const { confirm } = useDialog()
 
   if (loading) return <Loading>{t('讀取代買團中…')}</Loading>
   if (error) return <Feedback>{error}</Feedback>
@@ -64,8 +66,8 @@ export function HelperRunPage() {
   const { run, orders } = data
   const live = orders.filter((o) => o.status !== 'CANCELLED')
   const joined = orders.filter((o) => o.status === 'JOINED')
-  const act = (fn, confirmText) => () => {
-    if (confirmText && !window.confirm(confirmText)) return
+  const act = (fn, dialog) => async () => {
+    if (dialog && !await confirm(dialog)) return
     action.run(fn)
   }
   const ended = ['COMPLETED', 'CANCELLED'].includes(run.status)
@@ -92,10 +94,10 @@ export function HelperRunPage() {
         <Feedback>{action.error}</Feedback>
         {!ended && (
           <div className="button-row button-row--start">
-            {run.status === 'OPEN' && <button className="button button--secondary" disabled={action.pending} onClick={act(() => api.closeRun(run.id), t('停止接單後不會重新開放，確定嗎？'))}><Square size={17} aria-hidden="true" />{t('提早停止接單')}</button>}
-            {['OPEN', 'CLOSED'].includes(run.status) && joined.length > 0 && <button className="button button--primary" disabled={action.pending} onClick={act(() => api.startPurchasing(run.id), t('開始購餐後將停止接單，訂單內容會鎖定。確定嗎？'))}><ShoppingCart size={18} aria-hidden="true" />{t('開始購餐')}</button>}
+            {run.status === 'OPEN' && <button className="button button--secondary" disabled={action.pending} onClick={act(() => api.closeRun(run.id), { title: t('提早停止接單？'), message: t('停止接單後不會重新開放。'), confirmLabel: t('停止接單'), cancelLabel: t('繼續接單') })}><Square size={17} aria-hidden="true" />{t('提早停止接單')}</button>}
+            {['OPEN', 'CLOSED'].includes(run.status) && joined.length > 0 && <button className="button button--primary" disabled={action.pending} onClick={act(() => api.startPurchasing(run.id), { title: t('開始購餐？'), message: t('開始後將停止接單，訂單內容會鎖定。'), confirmLabel: t('開始購餐'), cancelLabel: t('再等一下') })}><ShoppingCart size={18} aria-hidden="true" />{t('開始購餐')}</button>}
             {run.status === 'PURCHASING' && <button className="button button--primary" disabled={action.pending} onClick={act(() => api.markReady(run.id))}><CheckCheck size={18} aria-hidden="true" />{t('餐點已買好，通知取餐')}</button>}
-            {['OPEN', 'CLOSED'].includes(run.status) && <button className="button button--danger" disabled={action.pending} onClick={act(() => api.cancelRun(run.id), t('取消整團會退回所有 Buyer 的預扣愛心，確定嗎？'))}><Ban size={17} aria-hidden="true" />{t('取消代買團')}</button>}
+            {['OPEN', 'CLOSED'].includes(run.status) && <button className="button button--danger" disabled={action.pending} onClick={act(() => api.cancelRun(run.id), { title: t('取消整個代買團？'), message: t('所有 Buyer 的預扣愛心都會退回。'), confirmLabel: t('取消代買團'), cancelLabel: t('先保留'), tone: 'danger' })}><Ban size={17} aria-hidden="true" />{t('取消代買團')}</button>}
           </div>
         )}
         {ended && <p className="muted">{t('代買團已{status}，聊天室已封存為唯讀。你可以再發起新的代買團。', { status: t(run.status === 'COMPLETED' ? '已結束' : '已取消') })}</p>}

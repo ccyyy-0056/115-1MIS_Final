@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LogOut, Pencil, RotateCcw, ShieldCheck, Store, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
+import { useDialog } from '../../components/Dialog'
 import { isDemoMode } from '../../services/api'
 import { demoTools } from '../../services/api/demoBackend'
 import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
@@ -57,6 +58,7 @@ export default function AccountPage() {
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const { confirm } = useDialog()
   const [signOutError, setSignOutError] = useState('')
   const email = user.email ?? t('未設定')
   const name = profile?.full_name || t('尚未設定姓名')
@@ -66,6 +68,11 @@ export default function AccountPage() {
     await save(fields)
     setEditing(false)
     setSaved(true)
+  }
+
+  async function resetDemo() {
+    const ok = await confirm({ title: t('重置 Demo 資料？'), message: t('這個瀏覽器中的所有 Demo 資料（代買團、訂單、愛心）都會清除。'), confirmLabel: t('清除資料'), cancelLabel: t('先保留'), tone: 'danger' })
+    if (ok) demoTools.reset()
   }
 
   async function handleSignOut() {
@@ -140,7 +147,7 @@ export default function AccountPage() {
           {signingOut ? t('登出中…') : t('登出')}
         </button>
         {isDemoMode && (
-          <button type="button" className="link-button" onClick={() => { if (window.confirm(t('清除這個瀏覽器中的所有 Demo 資料（代買團、訂單、愛心）？'))) demoTools.reset() }}>
+          <button type="button" className="link-button" onClick={resetDemo}>
             <RotateCcw size={15} aria-hidden="true" />{t('重置 Demo 資料')}
           </button>
         )}

@@ -1,5 +1,6 @@
 import { ArrowLeft, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
+import { useDialog } from '../../components/Dialog'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAction, useLiveQuery } from '../../components/useAsync'
 import { formatDateTime, itemsSummary } from '../../lib/format'
@@ -8,8 +9,14 @@ import { api, isDemoMode } from '../../services/api'
 
 function DisputeCard({ dispute }) {
   const { pending, error, run } = useAction()
-  function resolve(resolution) {
-    const note = window.prompt(t('處理原因（會記錄在愛心紀錄中）'), t(resolution === 'REFUND_BUYER' ? '雙方同意退回愛心' : '已確認完成交貨')) ?? null
+  const { confirm } = useDialog()
+  async function resolve(resolution) {
+    const refund = resolution === 'REFUND_BUYER'
+    const note = await confirm({
+      title: t(refund ? '愛心退回 Buyer' : '愛心發放給 Helper'),
+      input: { label: t('處理原因（會記錄在愛心紀錄中）'), defaultValue: t(refund ? '雙方同意退回愛心' : '已確認完成交貨') },
+      confirmLabel: t('確認結案'),
+    })
     if (note === null) return
     run(() => api.resolveDispute(dispute.id, resolution, note))
   }

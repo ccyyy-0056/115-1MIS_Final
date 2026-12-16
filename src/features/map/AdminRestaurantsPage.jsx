@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, Plus, Store } from 'lucide-react'
 import { Link } from 'react-router'
+import { useDialog } from '../../components/Dialog'
 import { Feedback, Loading } from '../../components/Feedback'
 import { useAction, useLiveQuery } from '../../components/useAsync'
 import { translate as t } from '../../lib/i18n'
@@ -14,6 +15,7 @@ const nameFields = [['en', '英文店名'], ['ko', '韓文店名'], ['ja', '日�
 function RestaurantManager() {
   const { data: restaurants, error: loadError, loading, reload } = useLiveQuery(() => api.listManagedRestaurants())
   const { pending, error, setError, run } = useAction()
+  const { notify } = useDialog()
   const [form, setForm] = useState(emptyForm)
   const [notice, setNotice] = useState('')
 
@@ -47,7 +49,7 @@ function RestaurantManager() {
         setNotice(saved.is_active ? '店家已儲存，Helper 可於開團地圖選擇。' : '店家已儲存；目前仍停用，可從下方名單重新啟用。')
       }
       await reload()
-      if (isNew) window.alert(t('新增成功'))
+      if (isNew) notify(t('新增成功'))
     }
   }
   async function toggle(restaurant) {
