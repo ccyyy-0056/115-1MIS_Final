@@ -5,6 +5,7 @@ import { Feedback, Loading } from '../../components/Feedback'
 import { RunCard } from '../../components/RunCard'
 import { StatusBadge } from '../../components/StatusBadge'
 import { useAction, useLiveQuery } from '../../components/useAsync'
+import { formatPrice, itemsTotal } from '../../lib/format'
 import { getIntlLocale, translate as t } from '../../lib/i18n'
 import { api, isDemoMode } from '../../services/api'
 import { demoTools } from '../../services/api/demoBackend'
@@ -129,8 +130,9 @@ export function HelperRunPage() {
                 <StatusBadge status={order.status} kind="order" />
               </div>
               <ul className="item-list">
-                {order.items.map((item, i) => <li key={i}><strong>{item.name} ×{item.quantity}</strong>{item.note && <span className="muted">　{item.note}</span>}</li>)}
+                {order.items.map((item, i) => <li key={i}><strong>{item.name} ×{item.quantity}</strong>{item.price && <span className="muted">　{formatPrice(item.price * item.quantity)}</span>}{item.note && <span className="muted">　{item.note}</span>}</li>)}
               </ul>
+              {itemsTotal(order.items) !== null && <p className="menu-total">{t('合計')} {formatPrice(itemsTotal(order.items))}</p>}
               {order.dispute?.status === 'OPEN' && <Feedback>{t('異常待處理：{reason}', { reason: t(order.dispute.reason) })}</Feedback>}
               {order.status === 'READY' && <VerifyForm order={order} />}
               {['JOINED', 'PURCHASING', 'READY'].includes(order.status) && <ReportDisputeButton orderId={order.id} />}

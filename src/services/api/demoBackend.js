@@ -226,16 +226,33 @@ function tryEndRun(db, run) {
   postSystem(db, run.id, done ? '所有訂單均已結案，代買團結束，聊天室已封存為唯讀。' : '沒有進行中的訂單，代買團已結束。')
 }
 
-function validateItems(db, items) {
+// 開團菜單：名稱 20 字內、價格為正整數（NT$）、同一團不可重名；開團後不可修改
+function validateMenu(menu) {
+  if (!Array.isArray(menu) || menu.length === 0) fail('MENU_REQUIRED')
+  const seen = new Set()
+  return menu.map((item) => {
+    const itemName = String(item.name ?? '').trim()
+    const price = Number(item.price)
+    if (!itemName || itemName.length > 20) fail('MENU_NAME_INVALID')
+    if (!Number.isInteger(price) || price < 1 || price > 100000) fail('MENU_PRICE_INVALID')
+    if (seen.has(itemName)) fail('MENU_DUPLICATE')
+    seen.add(itemName)
+    return { id: uuid(), name: itemName, price }
+  })
+}
+
+function validateItems(db, items, run) {
   if (!Array.isArray(items) || items.length === 0) fail('ITEMS_REQUIRED')
   let total = 0
   const clean = items.map((item) => {
-    const itemName = String(item.name ?? '').trim()
+    // 有菜單的團：名稱與價格一律以菜單為準；舊資料（無菜單）維持自行輸入
+    const dish = run.menu ? run.menu.find((m) => m.id === item.menu_item_id) ?? fail('MENU_ITEM_NOT_FOUND') : null
+    const itemName = dish ? dish.name : String(item.name ?? '').trim()
     const quantity = Number.parseInt(item.quantity, 10) || 0
     if (!itemName || itemName.length > 60) fail('ITEM_NAME_INVALID')
     if (quantity < 1) fail('ITEM_QUANTITY_INVALID')
     total += quantity
-    return { name: itemName, quantity, note: String(item.note ?? '').trim().slice(0, 120) }
+    return { name: itemName, quantity, note: String(item.note ?? '').trim().slice(0, 120), ...(dish && { menu_item_id: dish.id, price: dish.price }) }
   })
   if (total > db.settings.max_items_per_order) fail('TOO_MANY_ITEMS')
   return clean
@@ -273,7 +290,7 @@ function orderJson(db, order) {
   return {
     ...order,
     buyer: { id: order.buyer_id, name: name(db, order.buyer_id) },
-    items: db.items.filter((i) => i.order_id === order.id).map(({ name: n, quantity, note }) => ({ name: n, quantity, note })),
+    items: db.items.filter((i) => i.order_id === order.id).map(({ name: n, quantity, note, price, menu_item_id }) => ({ name: n, quantity, note, price, menu_item_id })),
     dispute: dispute ? { id: dispute.id, status: dispute.status, reason: dispute.reason, resolution: dispute.resolution, resolution_note: dispute.resolution_note, created_at: dispute.created_at, resolved_at: dispute.resolved_at } : null,
   }
 }
@@ -440,11 +457,24 @@ export const demoBackend = {
     return db.pointTx.filter((t) => t.user_id === uid).sort((a, b) => b.id - a.id)
   }, false),
 
+  // 這位 Helper 以前在同一間餐廳開團用過的餐點；同名取最近一次的價格
+  listPastMenu: (restaurantId) => call((db) => {
+    const uid = currentUserId()
+    const dishes = new Map()
+    db.runs
+      .filter((r) => r.helper_id === uid && r.restaurant_id === restaurantId && r.menu)
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+      .forEach((r) => r.menu.forEach(({ name: n, price }) => dishes.set(n, { name: n, price })))
+    return [...dishes.values()]
+  }, false),
+
   createRun: (f) => call((db) => {
     const uid = currentUserId()
     if (db.participations[uid]) fail('ALREADY_PARTICIPATING')
     validateRun(db, f)
+    const menu = validateMenu(f.menu)
     const run = {
+      menu,
       id: uuid(), helper_id: uid, restaurant_id: f.restaurant_id, pickup_location_id: f.pickup_location_id,
       max_orders: Number(f.max_orders), order_deadline: iso(f.order_deadline), pickup_time: iso(f.pickup_time),
       notes: (f.notes ?? '').trim(), status: 'OPEN', created_at: iso(now()), updated_at: iso(now()), closed_at: null, ended_at: null,
@@ -461,6 +491,7 @@ export const demoBackend = {
     if (run.helper_id !== uid) fail('NOT_RUN_HELPER')
     if (run.status !== 'OPEN') fail('RUN_NOT_OPEN')
     if (activeOrders(db, runId).length) fail('RUN_LOCKED')
+    if (run.menu && f.restaurant_id !== run.restaurant_id) fail('MENU_RESTAURANT_LOCKED')
     validateRun(db, f)
     Object.assign(run, {
       restaurant_id: f.restaurant_id, pickup_location_id: f.pickup_location_id, max_orders: Number(f.max_orders),
@@ -522,7 +553,7 @@ export const demoBackend = {
     if (activeOrders(db, runId).length >= run.max_orders) fail('RUN_FULL')
     const cost = db.settings.join_cost_points
     if (db.wallets[uid].available <= 0 || db.wallets[uid].available < cost) fail('INSUFFICIENT_POINTS')
-    const clean = validateItems(db, items)
+    const clean = validateItems(db, items, run)
     const order = { id: uuid(), run_id: runId, buyer_id: uid, status: 'JOINED', created_at: iso(now()), updated_at: iso(now()), ended_at: null }
     db.orders.push(order)
     clean.forEach((item) => db.items.push({ order_id: order.id, ...item }))
@@ -538,7 +569,7 @@ export const demoBackend = {
     const { order, run } = getRunAndOrder(db, orderId)
     if (order.buyer_id !== uid) fail('NOT_ORDER_OWNER')
     if (order.status !== 'JOINED' || run.status !== 'OPEN' || new Date(run.order_deadline) <= now()) fail('ORDER_LOCKED')
-    const clean = validateItems(db, items)
+    const clean = validateItems(db, items, run)
     db.items = db.items.filter((i) => i.order_id !== orderId)
     clean.forEach((item) => db.items.push({ order_id: orderId, ...item }))
     order.updated_at = iso(now())

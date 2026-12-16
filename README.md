@@ -127,6 +127,7 @@ npm run preview
 | 8 | `20261215000100_restaurant_names_single_session.sql` | 店家多語名稱與單一裝置登入登記 |
 | 9 | `20261215000200_require_nccu_signup_email.sql` | 限制新註冊帳號使用 `@g.nccu.edu.tw` 的 Auth Hook |
 | 10 | `20261215000300_require_nccu_google_oauth.sql` | Google ID Token 資格驗證、個人資料建立限制、RLS 與 RPC 存取限制 |
+| 11 | `20261216000100_add_run_menus.sql` | Helper 開團菜單（餐點與價格）、Buyer 從菜單下單、沿用歷史餐點。請先套用，再部署對應的前端 |
 
 已套用過前面幾份的專案，只要從尚未執行的那份接著跑。已套用的 migration 保留作為版本紀錄，不要修改；結構變更請新增時間戳 migration。
 

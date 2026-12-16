@@ -115,9 +115,10 @@ export const supabaseBackend = {
   listPointTransactions: () => select(supabase.from('point_transactions')
     .select('id, kind, delta_available, delta_held, note, order_id, created_at').order('id', { ascending: false }).limit(100)),
 
+  listPastMenu: (restaurantId) => rpc('list_past_menu', { p_restaurant_id: restaurantId }),
   createRun: (f) => rpc('create_run', {
     p_restaurant_id: f.restaurant_id, p_pickup_location_id: f.pickup_location_id, p_max_orders: f.max_orders,
-    p_order_deadline: f.order_deadline, p_pickup_time: f.pickup_time, p_notes: f.notes ?? '',
+    p_order_deadline: f.order_deadline, p_pickup_time: f.pickup_time, p_notes: f.notes ?? '', p_menu: f.menu ?? null,
   }),
   updateRun: (runId, f) => rpc('update_run', {
     p_run_id: runId, p_restaurant_id: f.restaurant_id, p_pickup_location_id: f.pickup_location_id, p_max_orders: f.max_orders,

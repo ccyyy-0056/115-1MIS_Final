@@ -8,6 +8,7 @@ import { restaurantName, translate as t } from '../../lib/i18n'
 import { api } from '../../services/api'
 import { RestaurantMap } from '../map/RestaurantMap'
 import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
+import { emptyMenu, MenuStep } from './MenuStep'
 
 // 組員 C：從地圖選餐廳 → Bottom Sheet 設定開團條件 → 發布
 export function CreateRunPage() {
@@ -24,6 +25,12 @@ export function CreateRunPage() {
   const [selected, setSelected] = useState(null)
   const [editing, setEditing] = useState(null)
   const { pending, error, setError, run } = useAction()
+  // 第一步填好的開團條件、是否在第二步、以及菜單草稿（返回上一步時保留）
+  const [draft, setDraft] = useState(null)
+  const [onMenuStep, setOnMenuStep] = useState(false)
+  const [menuRows, setMenuRows] = useState(emptyMenu)
+  // 只有支援菜單的後端（目前是 Demo）且為新開團時，才有第二步
+  const needsMenu = !editId && typeof api.listPastMenu === 'function'
 
   useEffect(() => {
     if (!editId) return
@@ -44,7 +51,21 @@ export function CreateRunPage() {
   const maxLimit = status?.settings?.max_orders_per_run ?? 5
   const blocked = !editId && status?.participation
 
-  async function handleSubmit(event) {
+  function chooseRestaurant(restaurant) {
+    if (editing?.menu && restaurant.id !== editing.restaurant.id) {
+      setError(t('菜單已鎖定，無法更換餐廳。'))
+      return
+    }
+    if (restaurant.id !== selected?.id) setMenuRows(emptyMenu())
+    setSelected(restaurant)
+  }
+
+  async function publish(fields) {
+    const runId = await run(() => (editId ? api.updateRun(editId, fields).then(() => editId) : api.createRun(fields)))
+    if (runId) navigate(`/helper/runs/${runId}`, { replace: true })
+  }
+
+  function handleSubmit(event) {
     event.preventDefault()
     const v = new FormData(event.currentTarget)
     const fields = {
@@ -55,14 +76,24 @@ export function CreateRunPage() {
       pickup_time: new Date(v.get('pickup_time')).toISOString(),
       notes: v.get('notes').trim(),
     }
-    const runId = await run(() => (editId ? api.updateRun(editId, fields).then(() => editId) : api.createRun(fields)))
-    if (runId) navigate(`/helper/runs/${runId}`, { replace: true })
+    if (!needsMenu) return publish(fields)
+    setError('')
+    setDraft(fields)
+    setOnMenuStep(true)
   }
 
   if (loadError || statusError) return <Feedback>{loadError || statusError}</Feedback>
   if (!restaurants || !status) return <Loading>{t('載入政大周邊餐廳中…')}</Loading>
 
-  const base = editing ?? {}
+  if (onMenuStep && selected) {
+    return (
+      <MenuStep restaurant={selected} rows={menuRows} onChange={setMenuRows} pending={pending} error={error}
+        onBack={() => { setError(''); setOnMenuStep(false) }}
+        onPublish={(menu) => publish({ ...draft, restaurant_id: selected.id, menu })} />
+    )
+  }
+
+  const base = editing ?? (draft && { ...draft, pickup_location: { id: draft.pickup_location_id } }) ?? {}
   const deadline = base.order_deadline ?? new Date(Date.now() + 30 * 60_000)
   const pickup = base.pickup_time ?? new Date(Date.now() + 60 * 60_000)
 
@@ -76,7 +107,7 @@ export function CreateRunPage() {
       {blocked && <Feedback>{participationBlockReason(status)}</Feedback>}
       {restaurants.length === 0 && <Feedback>目前沒有可選店家，請管理者先在「店家管理」新增或啟用店家。</Feedback>}
       {!selected && <Feedback>{error}</Feedback>}
-      <RestaurantMap restaurants={restaurants} pickupLocations={locations} selectedId={selected?.id} onSelect={setSelected} />
+      <RestaurantMap restaurants={restaurants} pickupLocations={locations} selectedId={selected?.id} onSelect={chooseRestaurant} />
 
       <div className={`sheet ${selected ? 'sheet--open' : ''}`} role="dialog" aria-modal="false" aria-labelledby="sheet-title" hidden={!selected}>
         {selected && (
@@ -117,7 +148,7 @@ export function CreateRunPage() {
             </div>
             <p className="reward-note"><Coins size={17} aria-hidden="true" />{t('每累計完成 3 筆代買訂單，可獲得 1 顆愛心。')}</p>
             <button className="button button--primary" type="submit" disabled={pending || Boolean(blocked)}>
-              {pending ? t('處理中…') : editId ? t('儲存修改') : t('確認發布代買團')}
+              {pending ? t('處理中…') : editId ? t('儲存修改') : t(needsMenu ? '下一步：設定餐點' : '確認發布代買團')}
             </button>
           </form>
         )}

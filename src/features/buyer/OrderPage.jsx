@@ -5,13 +5,13 @@ import { Feedback, Loading } from '../../components/Feedback'
 import { RunCard } from '../../components/RunCard'
 import { StatusBadge } from '../../components/StatusBadge'
 import { useAction, useLiveQuery } from '../../components/useAsync'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, formatPrice, itemsTotal } from '../../lib/format'
 import { translate as t } from '../../lib/i18n'
 import { ORDER_STEPS } from '../../lib/status'
 import { api } from '../../services/api'
 import { ReportDisputeButton } from '../points/ReportDisputeButton'
 import { useMyStatus } from '../status/StatusProvider'
-import { OrderItemsForm } from './OrderItemsForm'
+import { OrderForm } from './OrderForm'
 
 // 組員 F：驗證碼只顯示在 Buyer 自己的訂單頁，不會出現在聊天室
 function PickupCode({ orderId, ready }) {
@@ -99,14 +99,17 @@ export function OrderPage() {
       <section className="panel workspace-section stack">
         <h2>{t('購餐需求')}</h2>
         {editing ? (
-          <OrderItemsForm initialItems={order.items} maxItems={status?.settings?.max_items_per_order ?? 2} submitLabel={t('儲存修改')} pending={action.pending} onSubmit={save}>
+          <OrderForm menu={run.menu} initialItems={order.items} maxItems={status?.settings?.max_items_per_order ?? 2} submitLabel={t('儲存修改')} pending={action.pending} onSubmit={save}>
             <Feedback>{action.error}</Feedback>
             <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>{t('放棄修改')}</button>
-          </OrderItemsForm>
+          </OrderForm>
         ) : (
-          <ul className="item-list">
-            {order.items.map((item, i) => <li key={i}><strong>{item.name} ×{item.quantity}</strong>{item.note && <span className="muted">　{item.note}</span>}</li>)}
-          </ul>
+          <>
+            <ul className="item-list">
+              {order.items.map((item, i) => <li key={i}><strong>{item.name} ×{item.quantity}</strong>{item.price && <span className="muted">　{formatPrice(item.price * item.quantity)}</span>}{item.note && <span className="muted">　{item.note}</span>}</li>)}
+            </ul>
+            {itemsTotal(order.items) !== null && <p className="menu-total">{t('合計')} {formatPrice(itemsTotal(order.items))}</p>}
+          </>
         )}
       </section>
 

@@ -23,4 +23,8 @@ export function toLocalInput(date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+export const formatPrice = (amount) => `NT$${Number(amount).toLocaleString('en-US')}`
+// 只有從菜單下單的餐點有價格；沒有價格的舊訂單回傳 null
+export const itemsTotal = (items) => (items.every((i) => Number.isInteger(i.price)) ? items.reduce((sum, i) => sum + i.price * i.quantity, 0) : null)
+
 export const itemsSummary = (items) => items.map((i) => `${i.name} ×${i.quantity}`).join('、')
