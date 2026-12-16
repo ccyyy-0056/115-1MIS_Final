@@ -295,7 +295,7 @@ const translations = {
     '異常訂單處理': 'Dispute management',
     'Demo 中以「系統管理者」帳號操作；正式版由管理者在 Supabase 以 resolve_dispute 函式結案。': 'In Demo mode, use the system administrator account. In production, an administrator resolves disputes through Supabase.',
     '目前沒有待處理的異常訂單。': 'There are no disputes to review.',
-    '搜尋餐廳、類別或地址': 'Search restaurants, categories, or addresses',
+    '搜尋餐廳、類別或地址': 'Search name or address',
     '搜尋餐廳': 'Search restaurants',
     '取餐點：{name}': 'Pickup point: {name}',
     '開放接單': 'Open',

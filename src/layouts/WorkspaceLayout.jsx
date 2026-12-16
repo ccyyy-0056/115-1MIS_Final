@@ -33,7 +33,7 @@ export function WorkspaceLayout() {
             {isRoleHome
               ? hearts !== undefined && (
                 <>
-                  {isHelperHome && <p className="helper-progress"><strong>{helperProgress}/3</strong><span>{t('再完成 {count} 筆 +1 ♥', { count: 3 - helperProgress })}</span></p>}
+                  {isHelperHome && <p className="helper-progress" role="img" aria-label={t('再完成 {count} 筆 +1 ♥', { count: 3 - helperProgress })} title={t('再完成 {count} 筆 +1 ♥', { count: 3 - helperProgress })}><strong>{helperProgress}/3</strong><span aria-hidden="true">♥</span></p>}
                   <span className="header-balance" aria-label={t('目前餘額 {hearts}', { hearts })}><Heart size={21} fill="currentColor" aria-hidden="true" /><strong>{hearts}</strong></span>
                 </>
               )
