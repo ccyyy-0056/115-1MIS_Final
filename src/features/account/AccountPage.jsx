@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LogOut, Pencil, RotateCcw, ShieldCheck, Store, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { useDialog } from '../../components/Dialog'
+import { PetStage } from '../pet/PetStage'
 import { isDemoMode } from '../../services/api'
 import { demoTools } from '../../services/api/demoBackend'
 import { participationBlockReason, useMyStatus } from '../status/StatusProvider'
@@ -92,6 +93,7 @@ export default function AccountPage() {
   return (
     <>
       <h1>{t('帳號')}</h1>
+      <PetStage compact />
       <section className="panel profile-panel workspace-section" aria-labelledby="profile-heading">
         <div className="section-heading">
           <h2 id="profile-heading">{t('個人資料')}</h2>

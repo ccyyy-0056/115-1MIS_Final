@@ -27,7 +27,7 @@ export function HelperPage() {
   }
 
   return (
-    <RoleHome role="Helper 代買者" description="買自己的午餐時順路幫同學帶一份，每累計完成 3 筆代買訂單可獲得 1 顆愛心。"
+    <RoleHome role="Helper 代買者" description="買自己的午餐時順路幫同學帶一份，每累計完成 3 筆代買訂單可獲得 1 顆愛心。累積愛心讓小貓長大吧！"
       primary={status && primary}
       features={[helperRunsFeature]} />
   )

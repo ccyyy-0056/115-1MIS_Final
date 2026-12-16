@@ -167,7 +167,7 @@ h2 { font-size: 1.22rem; line-height: 1.35; }
 .meal-hero-copy { min-width: 0; padding: clamp(1.35rem, 4.5vw, 3.4rem); align-self: center; }
 .meal-hero-copy .eyebrow { color: var(--orange); }
 .meal-hero-copy h1 { margin-block: .4rem .75rem; }
-.meal-hero-copy p:last-child { color: var(--muted); }
+.meal-hero-copy p:not(.eyebrow) { color: var(--muted); font-size: .88rem; line-height: 1.55; text-wrap: balance; }
 .meal-hero-photo {
   min-height: 10rem;
   background: #ab461d url('/campus-buy.webp') center 50% / cover;
@@ -730,3 +730,13 @@ html, body, #root { min-height: 100%; }
   .toast-region { top: max(1rem, calc((100svh - min(860px, 100svh - 32px)) / 2 + 3.5rem)); }
 }
 @media (prefers-reduced-motion: reduce) { .confirm-sheet[open] { animation: none; } }
+
+/* 像素寵物場景 */
+.pet-stage__screen { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.pet-stage__screen canvas { display: block; width: 100%; height: auto; aspect-ratio: 160 / 72; image-rendering: pixelated; }
+.pet-stage__demo { padding: .6rem 1rem .8rem; }
+.pet-stage__demo p { margin: .4rem 0; }
+.meal-hero .pet-stage { align-self: end; }
+.pet-stage--compact { max-width: 22rem; margin: 1.1rem auto 1rem; }
+.pet-stage--compact .pet-stage__screen { overflow: hidden; border-radius: var(--radius); }
+.pet-stage--compact .pet-stage__demo { padding-inline: 0; }

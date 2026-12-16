@@ -457,6 +457,12 @@ export const demoBackend = {
     return db.pointTx.filter((t) => t.user_id === uid).sort((a, b) => b.id - a.id)
   }, false),
 
+  // 累計賺到的愛心，寵物大小依此成長
+  getHeartsEarned: () => call((db) => {
+    const uid = currentUserId()
+    return db.pointTx.filter((t) => t.user_id === uid && t.kind === 'EARN').reduce((total, t) => total + t.delta_available, 0)
+  }, false),
+
   // 這位 Helper 以前在同一間餐廳開團用過的餐點；同名取最近一次的價格
   listPastMenu: (restaurantId) => call((db) => {
     const uid = currentUserId()
@@ -726,6 +732,23 @@ export const demoTools = {
       }
     })
     expireRuns()
+  },
+  // 展示寵物用：直接增減愛心
+  adjustHearts(delta) {
+    tx((db) => {
+      const wallet = db.wallets[currentUserId()]
+      wallet.available = Math.max(0, wallet.available + delta)
+    })
+  },
+  // 展示寵物用：模擬完成代買，每滿 3 筆照規則發 1 顆愛心
+  addDeliveries(count) {
+    tx((db) => {
+      const uid = currentUserId()
+      const wallet = db.wallets[uid]
+      const total = wallet.helper_progress + count
+      wallet.helper_progress = total % 3
+      if (total >= 3) addTx(db, uid, null, 'EARN', Math.floor(total / 3), 0, 'Demo 模擬代買', uid)
+    })
   },
   reset() {
     localStorage.removeItem(DB_KEY)

@@ -115,6 +115,12 @@ export const supabaseBackend = {
   listPointTransactions: () => select(supabase.from('point_transactions')
     .select('id, kind, delta_available, delta_held, note, order_id, created_at').order('id', { ascending: false }).limit(100)),
 
+  // 累計賺到的愛心，寵物大小依此成長
+  async getHeartsEarned() {
+    const rows = await select(supabase.from('point_transactions').select('delta_available').eq('kind', 'EARN'))
+    return rows.reduce((total, row) => total + row.delta_available, 0)
+  },
+
   listPastMenu: (restaurantId) => rpc('list_past_menu', { p_restaurant_id: restaurantId }),
   createRun: (f) => rpc('create_run', {
     p_restaurant_id: f.restaurant_id, p_pickup_location_id: f.pickup_location_id, p_max_orders: f.max_orders,

@@ -1,3 +1,4 @@
+import { PetStage } from '../features/pet/PetStage'
 import { useProfile } from '../features/account/ProfileProvider'
 import { FeatureLink } from './FeatureLink'
 import { isDemoMode } from '../services/api'
@@ -16,7 +17,7 @@ export function RoleHome({ role, description, primary, features, children }) {
           <p>{t(description)}</p>
           {primary && <div className="hero-action">{primary}</div>}
         </div>
-        <div className="meal-hero-photo" />
+        <PetStage />
       </section>
       {children}
       {features?.length > 0 && (
